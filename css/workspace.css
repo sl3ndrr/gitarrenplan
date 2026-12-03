@@ -1,0 +1,203 @@
+@media screen {
+  body { background: #eae5da; }
+  #app-shell {
+    --workspace: #f4f1ea;
+    --panel: #faf8f3;
+    --card: #fff;
+    --ink: #29231d;
+    --muted: #62594f;
+    --line: #ded6c9;
+    --secondary: #ece5d9;
+    --rust: #a64b2a;
+    background: var(--workspace);
+    color: var(--ink);
+  }
+  #app-shell[data-theme="dark"] {
+    --workspace: #22201d;
+    --panel: #292622;
+    --card: #302d28;
+    --ink: #f5eee4;
+    --muted: #d3c7b9;
+    --line: #54493d;
+    --secondary: #403831;
+    --rust: #a64b2a;
+  }
+  .app-header {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 18px;
+    background: var(--panel);
+    border-color: var(--line);
+  }
+  .app-brand { gap: 8px; }
+  .app-brand .brand-mark { display: inline-block; background: var(--rust); font-size: 15px; }
+  .app-brand h1 { color: var(--ink); }
+  :is(.app-header, .editor-panel, .utility-actions, .workspace-switch) .button { min-width: 44px; min-height: 44px; }
+  .plan-picker, .header-actions, .toolbar-history, .toolbar-pages, .toolbar-zoom, .toolbar-view {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .plan-picker { flex: 1 1 240px; }
+  .plan-picker select { flex: 0 1 265px; width: min(100%, 265px); }
+  .header-actions { margin-left: auto; }
+  .toolbar-history { position: static; inset: auto; width: auto; padding: 0; border: 0; background: transparent; }
+  .workspace-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "editor" "preview" "overview";
+    gap: 0;
+  }
+  .editor-panel {
+    padding: 16px;
+    color: var(--ink);
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  .editor-panel > h2 { display: block; }
+  .editor-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .editor-box, .editor-group {
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .editor-box :is(h3, summary), .editor-heading h3 { color: var(--ink); font-size: 15px; }
+  .editor-box summary, .toolbar-menu summary, .editor-group summary { cursor: pointer; }
+  .schedule-head { padding: 12px; }
+  .schedule-head h3, .editor-heading h3 { margin: 0; }
+  .head-fields, .time-pair, .editor-student-fields, .add-student-fields { display: grid; gap: 6px 8px; }
+  .head-fields, .time-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .editor-panel label { color: var(--muted); line-height: 1.25; }
+  .editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .head-details, .legacy-schedule { margin-top: 10px; }
+  .head-details > summary, .legacy-schedule > summary { min-height: 44px; align-content: center; }
+  .legacy-schedule ul { margin-block: 4px; padding-left: 20px; overflow-wrap: anywhere; }
+  .field-hint { display: block; color: var(--muted); font-size: 11px; }
+  .field-hint[hidden], #newGroupDayLabel[hidden], .legacy-schedule[hidden] { display: none; }
+  #groupEditor { display: grid; gap: 8px; margin-top: 8px; }
+  .editor-group { position: relative; scroll-margin-block: 20px; }
+  .editor-group:focus-within { border-color: var(--rust); }
+  .editor-group > summary {
+    min-height: 44px;
+    padding: 9px 10px;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+  }
+  .editor-group-summary strong { margin-inline: 3px 6px; font-variant-numeric: tabular-nums; }
+  .editor-group-summary span { color: var(--muted); font-size: 13px; }
+  .editor-group-content { padding: 0 10px 10px; }
+  .editor-group-settings { display: grid; gap: 5px; }
+  .editor-group-settings label, .editor-student label, .editor-add-student label { margin: 0; }
+  .interval-editor { display: grid; gap: 4px; }
+  .interval-editor button { justify-self: start; }
+  .interval-error { margin: 0; color: #a23a2c; font-size: 12px; }
+  .editor-students { list-style: none; padding: 0; margin: 8px 0; }
+  .editor-student { border-top: 1px solid var(--line); padding-block: 7px; }
+  .editor-student-fields { grid-template-columns: minmax(0, 1fr) minmax(60px, 23%) auto; align-items: end; }
+  .student-care summary { padding-block: 6px; align-content: center; color: var(--muted); font-size: 12px; }
+  .add-student-fields { grid-template-columns: minmax(0, 1fr) minmax(66px, 24%); }
+  .editor-add-student { border-top: 1px solid var(--line); padding-top: 8px; }
+  .is-dragging { opacity: .5; }
+  #groupEditor .is-drop-target { outline: 2px dashed var(--rust); outline-offset: -2px; }
+  #groupEditor .inline-editor { font-weight: 500; }
+  #groupEditor .action-menu { position: relative; }
+  #groupEditor .actions-toggle { min-width: 44px; min-height: 44px; }
+  #groupEditor .action-menu-items { right: 0; left: auto; min-width: 155px; }
+  #groupEditor .group-tools { display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px; }
+  .editor-group-configuration { flex: 1; min-width: 0; }
+  .editor-group-configuration > summary { min-height: 44px; align-content: center; color: var(--muted); font-size: 13px; }
+  .preview-workspace { background: var(--workspace); }
+  .utility-actions { position: relative; top: auto; gap: 8px 14px; padding: 8px 16px; background: var(--panel); border-color: var(--line); }
+  .utility-actions > label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 13px; }
+  .utility-actions .toolbar-pages { margin-left: auto; }
+  .utility-actions .toggle-control { margin: 0 !important; color: var(--ink) !important; }
+  .preview-region .page { color: #1e293b; background: #fff; }
+  .preview-region .page[data-grid="care"] { color: #1e2226; }
+  #app-shell .page.care-page { padding: 10mm 10mm 15mm; }
+  #app-shell .care-page .page-content { height: 100%; min-height: 0; }
+  #app-shell .care-page .page-footer { bottom: var(--footer-offset); height: var(--footer-height); }
+  .toolbar-menu { position: relative; }
+  .toolbar-menu summary { list-style: none; }
+  .toolbar-menu > summary::after { content: "⌄"; font-size: 12px; }
+  .toolbar-menu-content {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 15;
+    width: min(290px, calc(100vw - 24px));
+    max-height: min(70vh, 500px);
+    overflow: auto;
+    padding: 10px;
+    display: grid;
+    gap: 5px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    box-shadow: 0 10px 26px #24150926;
+  }
+  #planMenu .toolbar-menu-content { right: auto; left: 0; }
+  .toolbar-menu-content > button { justify-content: start; text-align: left; }
+  .toolbar-menu-content label { font-size: 13px; }
+  .view-options { gap: 9px; }
+  .view-options > details { display: grid; }
+  .view-options > details label { display: block; margin-top: 6px; }
+  .toolbar-zoom select { min-width: 0; }
+  .app-header select, .utility-actions select,
+  .editor-panel :is(input:not([type="checkbox"]), select) {
+    min-width: 0;
+    min-height: 36px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .editor-panel :is(input:not([type="checkbox"]), select) { width: 100%; font-size: 14px; }
+  #app-shell .no-print .btn-primary, #app-shell .no-print .btn-success,
+  #app-shell .workspace-switch [aria-pressed="true"], #app-shell .toolbar-view [aria-pressed="true"] { background: var(--rust); }
+  #app-shell .no-print .btn-secondary:not([aria-pressed="true"]) { color: var(--ink); background: var(--secondary); }
+  #app-shell input:where([type="checkbox"], [type="range"]) { accent-color: var(--rust); }
+  .overview-panel { background: var(--panel); border-color: var(--line); }
+  .overview-panel :is(summary, h3), .overview-metrics strong { color: var(--ink); }
+  .overview-metrics > div { background: var(--secondary); color: var(--muted); }
+  .overview-note { color: #29231d; }
+  .page-frame { scroll-margin-block: 24px; }
+}
+@media screen and (min-width: 1050px) {
+  .workspace-layout { grid-template-columns: clamp(325px, 27vw, 385px) minmax(0, 1fr); grid-template-areas: "editor preview" "editor overview"; }
+  .editor-panel { position: sticky; top: 0; align-self: start; max-height: 100dvh; overflow-y: auto; }
+  .preview-workspace { min-height: calc(100dvh - 116px); }
+  .overview-panel { position: static; }
+  .workspace-switch { display: none; }
+  #app-shell[data-small-view] :is(.editor-panel, .preview-workspace) { display: block; }
+}
+@media screen and (max-width: 1049px) {
+  .workspace-switch { display: flex; }
+  .app-header, .utility-actions { padding-inline: 10px; }
+  .overview-panel, .preview-workspace { min-width: 0; }
+  .preview-region { padding: 12px 24px; }
+  #toast-container { bottom: 12px; }
+  #app-shell[data-small-view="preview"] .editor-panel,
+  #app-shell[data-small-view="edit"]:not(.is-measuring-print) .preview-workspace { display: none; }
+  #app-shell.is-measuring-print .preview-workspace { display: block; }
+}
+@media screen and (max-width: 600px) {
+  .app-header { column-gap: 8px; }
+  .app-brand h1 { font-size: 17px; }
+  .plan-picker { order: 3; flex-basis: 100%; }
+  .plan-picker select { flex: 1; width: auto; }
+  #planMenu .toolbar-menu-content { right: 0; left: auto; }
+  .header-actions .button { padding-inline: 8px; }
+  .header-actions .history-label { position: absolute; clip-path: inset(50%); }
+  .utility-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; }
+  .utility-actions > label { grid-column: 1 / -1; }
+  .utility-actions .toolbar-pages { margin-left: 0; }
+  .utility-actions .toolbar-menu { justify-self: end; }
+  .editor-panel :is(input:not([type="checkbox"]), select) { font-size: 16px; min-height: 42px; }
+}

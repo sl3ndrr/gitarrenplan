@@ -1,4 +1,4 @@
-import { flushRender, setPrintPresentation } from "../render.js";
+import { flushRender } from "../render.js";
 import { handleStorageEvent } from "../state.js";
 import { showModal } from "../ui/feedback.js";
 import { flushPendingTextEdits } from "../ui/text-edit.js";
@@ -20,11 +20,15 @@ export function measurePrintOverflow() {
   stylesheet.media = "all";
   try {
     return [...document.querySelectorAll("#pages .timeslot, #pages [data-print-check]")]
-      .filter((slot) => slot.clientHeight > 0 && (
-        slot.scrollHeight > slot.clientHeight + 1 ||
-        (slot.classList.contains("week-card") && slot.getBoundingClientRect().bottom
-          > slot.closest(".page-content").getBoundingClientRect().bottom + 1)
-      ))
+      .filter((slot) => {
+        if (!slot.clientHeight) return false;
+        const rect = slot.getBoundingClientRect();
+        const paper = slot.closest(".page").getBoundingClientRect();
+        const content = slot.closest(".page-content").getBoundingClientRect();
+        return slot.scrollHeight > slot.clientHeight + 1 || slot.scrollWidth > slot.clientWidth + 1
+          || rect.bottom > Math.min(content.bottom, paper.bottom) + 1 || rect.top < paper.top - 1
+          || rect.right > Math.min(content.right, paper.right) + 1 || rect.left < Math.max(content.left, paper.left) - 1;
+      })
       .map((slot) => ({
         id: slot.dataset.groupId,
         label: slot.getAttribute("aria-label")
@@ -40,12 +44,10 @@ let nativeOverflow = [];
 
 function invokePrint() {
   approvedPrint = true;
-  setPrintPresentation("print", true);
   try {
     window.print();
   } finally {
     approvedPrint = false;
-    setPrintPresentation("print", false);
   }
 }
 
@@ -63,9 +65,7 @@ function warnAboutOverflow(groups, afterNativePrint = false) {
 
 export function printPlan() {
   if (!flushImmediately().ok) return;
-  setPrintPresentation("print", true);
   const groups = measurePrintOverflow();
-  setPrintPresentation("print", false);
   if (groups.length) warnAboutOverflow(groups);
   else invokePrint();
 }
@@ -74,12 +74,10 @@ export function initialiseLifecycle() {
   const printButton = document.getElementById("printBtn");
   const onBeforePrint = () => {
     if (!flushImmediately().ok) return;
-    setPrintPresentation("print", true);
     const groups = measurePrintOverflow();
     if (!approvedPrint) nativeOverflow = groups;
   };
   const onAfterPrint = () => {
-    setPrintPresentation("print", false);
     if (nativeOverflow.length) warnAboutOverflow(nativeOverflow, true);
     nativeOverflow = [];
   };

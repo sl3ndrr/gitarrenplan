@@ -1,10 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync
-} from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const outputDirectory = path.resolve("output/pdf");
@@ -18,6 +13,18 @@ function hasCompletePng(file) {
   const bytes = readFileSync(file);
   const trailer = bytes.subarray(Math.max(0, bytes.length - 12)).toString("hex");
   return trailer === "0000000049454e44ae426082";
+}
+
+function words(value) {
+  return value.replace(/-\r?\n[\t ]*(?=\p{L})/gu, "-").replace(/\s+/gu, " ").trim();
+}
+
+function assertText(text, expected, message) {
+  for (const phrase of expected ?? []) {
+    if (!text.toLocaleLowerCase("de").includes(phrase.toLocaleLowerCase("de"))) {
+      throw new Error(message + ": „" + phrase + "“ fehlt.");
+    }
+  }
 }
 
 for (const sample of manifest.samples) {
@@ -40,40 +47,34 @@ for (const sample of manifest.samples) {
     throw new Error(sample.file + ": falsches A4-Format (" + width + " x " + height + ").");
   }
 
-  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-    const pageText = execFileSync("pdftotext", [
-      "-f",
-      String(pageNumber),
-      "-l",
-      String(pageNumber),
-      pdfPath,
-      "-"
-    ], { encoding: "utf8" });
-    if (!pageText.toLocaleLowerCase("de").includes("gitarrenunterricht")
-      || !pageText.includes("Stand:")) {
-      throw new Error(sample.file + ": Seite " + pageNumber + " enthält nicht alle Pflichttexte.");
-    }
-    if (sample.grid === "week" && !pageText.includes("Wochenübersicht")) throw new Error("Wochenübersicht fehlt.");
-    if (sample.grid === "attendance" && (!pageText.includes("Anwesenheitsliste") || !pageText.includes("Notiz"))) {
-      throw new Error("Anwesenheitsliste oder Notizspalte fehlt.");
-    }
-    if (pageCount > 1 && !pageText.includes("Seite " + pageNumber + " von " + pageCount)) {
-      throw new Error(sample.file + ": Seitenzähler auf Seite " + pageNumber + " fehlt.");
-    }
+  // Raw extraction retains printed hyphens at a wrapped surname.
+  const extraction = sample.grid === "care" ? ["-raw"] : [];
+  const rawText = execFileSync("pdftotext", [...extraction, "-enc", "UTF-8", pdfPath, "-"], { encoding: "utf8" });
+  const pages = rawText.split("\f").slice(0, pageCount).map(words);
+  for (const [index, pageText] of pages.entries()) {
+    if (!pageText) throw new Error(sample.file + ": Leere Seite " + (index + 1));
+    const number = pageCount > 1 ? ["Seite " + (index + 1) + " von " + pageCount] : [];
+    assertText(pageText, [...sample.perPage, ...number], sample.file + ", Seite " + (index + 1));
   }
-
-  if (sample.file === "gruppe-40-schueler.pdf") {
-    const text = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" });
-    if (!text.includes("Fortsetzung") || !text.includes("Person 40")) {
-      throw new Error(sample.file + ": Fortsetzung oder letzter Teilnehmende fehlt.");
-    }
+  const text = words(rawText);
+  assertText(text, sample.required, sample.file);
+  for (const phrase of sample.forbidden ?? []) {
+    if (text.includes(phrase)) throw new Error(sample.file + ": unerwarteter Text „" + phrase + "“.");
+  }
+  for (const phrase of [...(sample.unique ?? []), ...(sample.uniqueHeader ?? [])]) {
+    const occurrences = text.split(phrase).length - 1;
+    if (occurrences !== 1) throw new Error(sample.file + ": „" + phrase + "“ wurde " + occurrences + "-mal gefunden.");
+  }
+  const tokens = text.split(" ");
+  for (const [label, expected] of Object.entries(sample.classCounts ?? {})) {
+    const occurrences = tokens.filter((token) => token === label).length;
+    if (occurrences !== expected) throw new Error(sample.file + ": Klasse " + label + " kommt " + occurrences + "-mal statt " + expected + "-mal vor.");
   }
 
   const outputPrefix = path.join(renderedDirectory, path.basename(sample.file, ".pdf") + "-page");
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
     const pagePrefix = outputPrefix + "-" + pageNumber;
-    const pngPath = pagePrefix + ".png";
-    execFileSync("pdftoppm", [
+    const renderArgs = [
       "-f",
       String(pageNumber),
       "-l",
@@ -84,23 +85,23 @@ for (const sample of manifest.samples) {
       "110",
       pdfPath,
       pagePrefix
-    ]);
-    if (!hasCompletePng(pngPath)) {
+    ];
+    execFileSync("pdftoppm", renderArgs);
+    if (!hasCompletePng(pagePrefix + ".png")) {
       throw new Error(sample.file + ": PNG-Seite " + pageNumber + " wurde unvollständig gerendert.");
     }
-  }
-  const renderedPages = readdirSync(renderedDirectory).filter((file) => (
-    file.startsWith(path.basename(outputPrefix) + "-") && file.endsWith(".png")
-  )).length;
-  if (renderedPages !== pageCount) {
-    throw new Error(sample.file + ": erwartet " + pageCount + " PNG-Seiten, erhalten " + renderedPages);
+    if (sample.grayscale) {
+      const grayscalePrefix = pagePrefix + "-graustufen";
+      execFileSync("pdftoppm", ["-gray", ...renderArgs.slice(0, -1), grayscalePrefix]);
+      if (!hasCompletePng(grayscalePrefix + ".png")) throw new Error(sample.file + ": Graustufen-PNG ist unvollständig.");
+    }
   }
 
   results.push({
     file: sample.file,
     pages: pageCount,
     pageSizePoints: { width, height },
-    renderedPages,
+    renderedPages: pageCount,
     verified: true
   });
 }

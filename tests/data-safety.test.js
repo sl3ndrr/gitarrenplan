@@ -48,7 +48,7 @@ it("migriert und exportiert Mindestzeilen für jeden Plan und erhält sie beim E
   initialiseState(loadState());
   dispatch({ type: "minRows/set", payload: { value: 9 } });
   const backup = buildBackupExport().data;
-  expect(backup.version).toBe(3);
+  expect(backup.version).toBe(4);
   expect(backup.plans.map((plan) => plan.layout.minRows)).toEqual([9, 11]);
   dispatch({ type: "import/add", payload: { plans: [backup.plans[1]], replace: true } });
   expect(getActivePlan().layout.minRows).toBe(11);

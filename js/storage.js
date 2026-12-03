@@ -29,7 +29,7 @@ function safeRemoveItem(key, storage) {
   try {
     storage?.removeItem(key);
   } catch {
-    // Best effort: Der gültige V4-State ist zu diesem Zeitpunkt bereits gespeichert.
+    // Best effort: Der gültige Zustand ist zu diesem Zeitpunkt bereits gespeichert.
   }
 }
 
@@ -79,6 +79,7 @@ function readV1State(storage, now, report) {
   try {
     const plan = createDefaultPlan("Gitarrenunterricht Montag");
     plan.meta = meta;
+    delete plan.layout;
     plan.groups = groups;
     const migrated = buildMigratedState({
       plans: [plan],

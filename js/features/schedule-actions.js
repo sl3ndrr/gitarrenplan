@@ -1,4 +1,6 @@
 import { WEEKDAYS } from "../config.js";
+import { updateIntervalError } from "../group-editor.js";
+import { effectiveGroupDay } from "../normalization.js";
 import { flushRender } from "../render.js";
 import { openBulkEntry } from "./bulk-entry.js";
 import { initialiseDragDrop } from "./drag-drop.js";
@@ -41,6 +43,25 @@ function inlineConfig(element) {
       payload: { groupId, studentId, field, value }
     })
   };
+}
+
+function intervalEdit(editor) {
+  const element = editor.querySelector("[data-interval-key]");
+  const fields = [...editor.querySelectorAll("[data-clock]")];
+  const groupId = editor.closest(".editor-group").dataset.groupId;
+  const config = {
+    key: element.dataset.intervalKey,
+    manual: true,
+    keepInvalid: true,
+    onResult: (result) => updateIntervalError(editor, result),
+    getValue: () => {
+      const { start, end } = getActivePlan().groups.find((item) => item.id === groupId) ?? {};
+      return JSON.stringify({ start: start || "", end: end || "" });
+    },
+    createCommand: (value) => ({ type: "group/update", payload: { groupId, field: "interval", value: JSON.parse(value) } })
+  };
+  element.value = JSON.stringify(Object.fromEntries(fields.map((input) => [input.dataset.clock, input.value])));
+  return { element, fields, config };
 }
 
 export function addGroup() {
@@ -131,7 +152,7 @@ function moveStudentToAnotherGroup(plan, group, student) {
     .filter((item) => item.id !== group.id)
     .map((item) => ({
       value: item.id,
-      label: item.day ? item.day + " · " + item.time : item.time
+      label: [effectiveGroupDay(plan, item), item.time, item.start && item.label].filter(Boolean).join(" · ")
     }));
 
   if (otherGroups.length === 0) {
@@ -162,7 +183,7 @@ function moveStudentToAnotherGroup(plan, group, student) {
   });
 }
 
-function handlePageClick(event) {
+function handleEditorClick(event) {
   const button = event.target.closest?.("button[data-action]");
   if (!button) {
     return;
@@ -170,7 +191,16 @@ function handlePageClick(event) {
 
   const action = button.dataset.action;
   if (action === "inline-add") {
-    addInlineStudent(button.closest("tr"));
+    addInlineStudent(button.closest(".editor-add-student"));
+    return;
+  }
+  if (action === "bulk-group") {
+    openBulkEntry(button.dataset.groupId);
+    return;
+  }
+  if (action === "save-interval") {
+    const { element, config } = intervalEdit(button.closest(".interval-editor"));
+    finishTextEdit(element, config);
     return;
   }
   const menu = button.closest(".action-menu");
@@ -239,6 +269,12 @@ function closestInlineInput(event) {
 }
 
 function inlineInput(event) {
+  const timeEditor = event.target.dataset.clock && event.target.closest(".interval-editor");
+  if (timeEditor) {
+    const { element, config } = intervalEdit(timeEditor);
+    queueTextEdit(element, config);
+    return;
+  }
   const element = closestInlineInput(event);
   if (element) {
     queueTextEdit(element, inlineConfig(element));
@@ -253,6 +289,18 @@ function inlineFocusIn(event) {
 }
 
 function inlineChange(event) {
+  if (event.target.hasAttribute("data-care-select")) {
+    const { groupId, studentId } = event.target.dataset;
+    const result = dispatch({
+      type: studentId ? "student/update" : "group/update",
+      payload: { groupId, studentId, field: "careRule", value: event.target.value }
+    });
+    if (!result.ok) {
+      const group = getActivePlan().groups.find((item) => item.id === groupId);
+      event.target.value = (studentId ? group?.students.find((student) => student.id === studentId) : group)?.careRule ?? "";
+    }
+    return;
+  }
   const element = closestInlineInput(event);
   if (element) {
     finishTextEdit(element, inlineConfig(element));
@@ -271,9 +319,22 @@ function inlineFocusOut(event) {
 }
 
 function inlineKeyDown(event) {
+  if (event.target.dataset.clock && ["Enter", "Escape"].includes(event.key)) {
+    event.preventDefault();
+    const editor = event.target.closest(".interval-editor");
+    const { element, fields, config } = intervalEdit(editor);
+    if (event.key === "Enter") {
+      finishTextEdit(element, config);
+    } else if (cancelTextEdit(element, config).ok) {
+      const values = JSON.parse(config.getValue());
+      fields.forEach((field) => { field.value = values[field.dataset.clock]; });
+      if (!(values.start || values.end) || (values.start && values.start < values.end)) updateIntervalError(editor, { ok: true });
+    }
+    return;
+  }
   if (event.key === "Enter" && !event.isComposing && event.target.dataset.addKey) {
     event.preventDefault();
-    addInlineStudent(event.target.closest("tr"));
+    addInlineStudent(event.target.closest(".editor-add-student"));
     return;
   }
   const element = closestInlineInput(event);
@@ -305,6 +366,7 @@ export function initialiseScheduleActions() {
   const studentName = document.getElementById("studentName");
   const studentClass = document.getElementById("studentClass");
   const pages = document.getElementById("pages");
+  const editor = document.getElementById("groupEditor");
 
   const weekdayList = document.getElementById("weekdays");
   if (weekdayList) {
@@ -316,7 +378,6 @@ export function initialiseScheduleActions() {
       weekdayList.append(option);
       daySelect.append(option.cloneNode(true));
     });
-    daySelect.value = WEEKDAYS[0];
     bindings.push(() => {
       weekdayList.replaceChildren();
       daySelect.querySelectorAll('option:not([value=""])').forEach((option) => option.remove());
@@ -324,9 +385,9 @@ export function initialiseScheduleActions() {
   }
 
   listen(addGroupButton, "click", addGroup);
-  listen(document.getElementById("bulkStudentsBtn"), "click", openBulkEntry);
+  listen(document.getElementById("bulkStudentsBtn"), "click", () => openBulkEntry());
   listen(document.getElementById("sortScheduleBtn"), "click", () => dispatch({ type: "groups/sortSchedule" }));
-  bindings.push(initialiseDragDrop(pages));
+  if (editor) bindings.push(initialiseDragDrop(editor));
   listen(addStudentButton, "click", addStudent);
   listen(groupTime, "keydown", (event) => {
     if (event.key === "Enter") {
@@ -334,6 +395,14 @@ export function initialiseScheduleActions() {
       addGroup();
     }
   });
+  for (const id of ["newGroupStart", "newGroupEnd"]) {
+    listen(document.getElementById(id), "keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addGroup();
+      }
+    });
+  }
   listen(studentName, "keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -355,25 +424,26 @@ export function initialiseScheduleActions() {
     if (event.key !== "Escape") {
       return;
     }
-    const menu = event.target.closest?.(".action-menu[open]");
+    const menu = event.target.closest?.(".action-menu[open], .toolbar-menu[open]");
     if (menu) {
       menu.open = false;
       menu.querySelector("summary")?.focus({ preventScroll: true });
     }
   });
   listen(document, "click", (event) => {
-    pages.querySelectorAll(".action-menu[open]").forEach((menu) => {
+    document.querySelectorAll(".action-menu[open], .toolbar-menu[open]").forEach((menu) => {
       if (!menu.contains(event.target)) {
         menu.open = false;
       }
     });
   });
-  listen(pages, "click", handlePageClick);
-  listen(pages, "focusin", inlineFocusIn);
-  listen(pages, "input", inlineInput);
-  listen(pages, "change", inlineChange);
-  listen(pages, "focusout", inlineFocusOut);
-  listen(pages, "keydown", inlineKeyDown);
+  listen(pages, "click", handleEditorClick);
+  listen(editor, "click", handleEditorClick);
+  listen(editor, "focusin", inlineFocusIn);
+  listen(editor, "input", inlineInput);
+  listen(editor, "change", inlineChange);
+  listen(editor, "focusout", inlineFocusOut);
+  listen(editor, "keydown", inlineKeyDown);
 
   return () => bindings.splice(0).reverse().forEach((cleanup) => cleanup());
 }

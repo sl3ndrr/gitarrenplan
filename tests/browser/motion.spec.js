@@ -12,7 +12,7 @@ test("Umsortieren gleitet und räumt Animationszustände auf", async ({ page }) 
     });
     observer.observe(document.getElementById("pages"), { subtree: true, attributes: true, childList: true });
   });
-  await page.locator(".timeslot summary").first().click();
+  await page.locator(".editor-group .group-tools .action-menu summary").first().click();
   await page.getByRole("button", { name: "Gruppe nach unten verschieben", exact: true }).first().click();
   await expect(page.locator("body")).toHaveAttribute("data-motion-observed", "yes");
   await expect(page.locator("[data-motion]")).toHaveCount(0);
@@ -25,7 +25,7 @@ test("Grenzplan mit 100 Gruppen und 5000 Teilnehmenden lässt sich bearbeiten", 
   await seedState(page, createState(100, { studentsPerGroup: 50 }));
   const started = Date.now();
   await page.goto("/");
-  await expect(page.locator("tr[data-student-id]")).toHaveCount(5000, { timeout: 45000 });
+  await expect(page.locator(".editor-student")).toHaveCount(5000, { timeout: 45000 });
   const loadMilliseconds = Date.now() - started;
   const result = await page.evaluate(async () => {
     const [{ dispatch }, { flushRender }] = await Promise.all([import("/js/state.js"), import("/js/render.js")]);

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "playwright/test";
 
+const externalServer = process.env.GITARRENPLAN_TEST_URL;
+const baseURL = externalServer || "http://127.0.0.1:4173";
+
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "line",
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL,
     reducedMotion: "reduce",
     trace: "retain-on-failure"
   },
@@ -16,9 +19,9 @@ export default defineConfig({
     name: "chromium",
     use: { ...devices["Desktop Chrome"] }
   }],
-  webServer: {
+  webServer: externalServer ? undefined : {
     command: "python3 -m http.server 4173 --bind 127.0.0.1",
-    url: "http://127.0.0.1:4173",
+    url: baseURL,
     reuseExistingServer: !process.env.CI
   }
 });

@@ -6,14 +6,15 @@ test("wählt Wochenübersicht, Querformat und Anwesenheitsliste pro Plan", async
   state.plans[0].groups[0].time = "15:30 – 16:00 Uhr";
   await seedState(page, state);
   await page.goto("/");
-  await page.locator('[aria-labelledby="appearance-title"] > summary').click();
+  await page.locator("#viewMenu > summary").click();
   await page.locator("#orientation").selectOption("landscape");
   await page.locator("#outputFormat").selectOption("week");
-  await expect(page.locator(".timeslot")).toHaveCount(2);
+  await expect(page.locator(".editor-group")).toHaveCount(2);
   await page.locator("#proofBtn").click();
   await expect(page.locator(".landscape-page .week-table")).toBeVisible();
   await expect(page.locator(".week-card")).toHaveCount(2);
   await page.locator("#outputFormat").selectOption("attendance");
+  await page.locator("#appearance-title").click();
   await page.locator("#attendanceColumns").fill("12");
   await page.locator("#attendanceColumns").press("Tab");
   await page.locator('[data-layout-field="showNotes"]').check();
@@ -33,6 +34,8 @@ test("die genaue Vorschau verwendet auch auf dem Handy die Druckmaße", async ({
   await page.setViewportSize({ width: 375, height: 900 });
   await seedState(page, createState(4));
   await page.goto("/");
+  await page.locator("#previewViewBtn").click();
+  await page.locator("#viewMenu > summary").click();
   await page.locator("#proofBtn").click();
   const layout = () => page.evaluate(() => {
     const style = (selector) => getComputedStyle(document.querySelector(selector));

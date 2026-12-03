@@ -1,10 +1,12 @@
 import { DATA_LIMITS, DEFAULT_APPEARANCE, DEFAULT_META, DEFAULT_LAYOUT, WEEKDAYS } from "./config.js";
 import {
   createDefaultPlan,
+  effectiveGroupDay,
   normalizeAppearance,
+  normalizeCareRule,
   normalizeGroupTime,
+  normalizeImportPayload,
   normalizeLayout,
-  normalizeWeekday,
   normalizeSingleLineText
 } from "./normalization.js";
 import {
@@ -85,8 +87,23 @@ function createStudent(source) {
   return {
     id: createStudentId(),
     name: requiredText(source?.name, "Bitte einen Namen eingeben.", DATA_LIMITS.personNameLength),
-    className: normalizeSingleLineText(source?.className)
+    className: normalizeSingleLineText(source?.className),
+    careRule: normalizeCareRule(source?.careRule),
+    careNote: normalizeSingleLineText(source?.careNote)
   };
+}
+
+function validateGroupTime(source) {
+  const interval = normalizeGroupTime(source);
+  const { start, end, label } = interval;
+  const hasClock = Boolean(source.start || source.end || start || end);
+  if ((hasClock && !(start && end)) || (!hasClock && !label)) {
+    throw new CommandValidationError("Gib Beginn und Ende oder eine Gruppenbezeichnung ein.");
+  }
+  if (start && start >= end) {
+    throw new CommandValidationError("Das Ende muss nach dem Beginn liegen.");
+  }
+  return interval;
 }
 
 export const COMMAND_HANDLERS = Object.freeze({
@@ -160,16 +177,35 @@ export const COMMAND_HANDLERS = Object.freeze({
 
   "meta/set": define("Metadaten ändern", (draft, payload) => {
     const field = payload?.field;
-    if (!["title", "teacher", "location", "term"].includes(field)) {
+    if (!Object.hasOwn(DEFAULT_META, field) || field === "scheduleMode") {
       throw new CommandValidationError("Unbekanntes Metadatenfeld.");
     }
-    activePlan(draft).meta[field] = normalizeSingleLineText(payload?.value, {
+    const plan = activePlan(draft);
+    if (field === "day") {
+      if (plan.meta.scheduleMode === "legacy" || (payload.value && !WEEKDAYS.includes(payload.value))) {
+        throw new CommandValidationError("Wähle einen Unterrichtstag aus der Liste.");
+      }
+      plan.meta.day = payload.value || "";
+      return { render: RENDER_ALL };
+    }
+    plan.meta[field] = normalizeSingleLineText(payload?.value, {
       fallback: field === "title" ? DEFAULT_META.title : "",
       maxLength: field === "teacher"
         ? DATA_LIMITS.personNameLength
         : DATA_LIMITS.metadataLength
     });
     return { render: RENDER_PAGES };
+  }),
+
+  "plan/consolidateSchedule": define("Auf einen Unterrichtstag umstellen", (draft, payload) => {
+    const plan = activePlan(draft);
+    const room = requiredText(payload?.room, "Gib den Unterrichtsraum ein.");
+    if (plan.meta.scheduleMode !== "legacy" || !WEEKDAYS.includes(payload?.day)) {
+      throw new CommandValidationError("Wähle einen Unterrichtstag aus der Liste.");
+    }
+    Object.assign(plan.meta, { scheduleMode: "single", day: payload.day, room });
+    plan.groups.forEach((group) => { delete group.day; });
+    return { render: RENDER_ALL };
   }),
 
   "minRows/set": define("Mindestzeilen ändern", (draft, payload) => {
@@ -202,20 +238,17 @@ export const COMMAND_HANDLERS = Object.freeze({
   }),
 
   "group/add": define("Gruppe hinzufügen", (draft, payload) => {
-    const { start, end, label, time } = normalizeGroupTime(payload ?? {});
-    if ((!label && !(start && end)) || Boolean(start) !== Boolean(end)) {
-      throw new CommandValidationError("Gib Beginn und Ende oder eine Gruppenbezeichnung ein.");
-    }
-    if (start && start >= end) {
-      throw new CommandValidationError("Das Ende muss nach dem Beginn liegen.");
-    }
+    const interval = validateGroupTime(payload ?? {});
+    const plan = activePlan(draft);
     const group = {
       id: createGroupId(),
-      day: normalizeWeekday(payload?.day),
-      start, end, label, time,
+      ...(plan.meta.scheduleMode === "legacy" ? { day: normalizeSingleLineText(payload?.day) } : {}),
+      ...interval,
+      careRule: normalizeCareRule(payload?.careRule),
+      careNote: normalizeSingleLineText(payload?.careNote),
       students: []
     };
-    activePlan(draft).groups.push(group);
+    plan.groups.push(group);
     return {
       render: RENDER_GROUPS,
       notification: notice("Gruppe hinzugefügt ✓"),
@@ -238,10 +271,12 @@ export const COMMAND_HANDLERS = Object.freeze({
     return { render: RENDER_GROUPS, notification: notice("Gruppe verschoben ✓") };
   }),
 
-  "groups/sortSchedule": define("Gruppen nach Wochentag und Uhrzeit sortieren", (draft) => {
+  "groups/sortSchedule": define("Gruppen nach Uhrzeit sortieren", (draft) => {
+    const plan = activePlan(draft);
     const dayIndex = (day) => WEEKDAYS.includes(day) ? WEEKDAYS.indexOf(day) : WEEKDAYS.length;
-    activePlan(draft).groups.sort((a, b) => dayIndex(a.day) - dayIndex(b.day)
-      || (a.start || "99:99").localeCompare(b.start || "99:99", "de"));
+    const timeKey = (group) => group.start && group.start < group.end ? group.start : "99:99";
+    plan.groups.sort((a, b) => dayIndex(effectiveGroupDay(plan, a)) - dayIndex(effectiveGroupDay(plan, b))
+      || timeKey(a).localeCompare(timeKey(b), "de"));
     return { render: RENDER_GROUPS };
   }),
 
@@ -277,13 +312,29 @@ export const COMMAND_HANDLERS = Object.freeze({
   }),
 
   "group/update": define("Gruppe bearbeiten", (draft, payload) => {
-    const group = findGroup(activePlan(draft), payload?.groupId);
+    const plan = activePlan(draft);
+    const group = findGroup(plan, payload?.groupId);
     if (payload?.field === "day") {
-      group.day = normalizeWeekday(payload.value);
+      if (plan.meta.scheduleMode !== "legacy") {
+        throw new CommandValidationError("Ändere den Unterrichtstag im Plankopf.");
+      }
+      group.day = normalizeSingleLineText(payload.value);
     } else if (payload?.field === "time") {
-      Object.assign(group, normalizeGroupTime({ time: payload.value }));
-    } else if (["start", "end", "label"].includes(payload?.field)) {
-      Object.assign(group, normalizeGroupTime({ ...group, time: "", [payload.field]: payload.value }));
+      Object.assign(group, validateGroupTime({ time: payload.value }));
+    } else if (payload?.field === "interval") {
+      const { start, end } = payload.value ?? {};
+      if (typeof start !== "string" || typeof end !== "string") {
+        throw new CommandValidationError("Gib Beginn und Ende gemeinsam ein.");
+      }
+      Object.assign(group, validateGroupTime({ start, end, label: group.label }));
+    } else if (["start", "end"].includes(payload?.field)) {
+      Object.assign(group, validateGroupTime({ ...group, time: "", [payload.field]: payload.value }));
+    } else if (payload?.field === "label") {
+      Object.assign(group, normalizeGroupTime({ ...group, time: "", label: payload.value }));
+    } else if (payload?.field === "careRule") {
+      group.careRule = normalizeCareRule(payload.value);
+    } else if (payload?.field === "careNote") {
+      group.careNote = normalizeSingleLineText(payload.value);
     } else {
       throw new CommandValidationError("Unbekanntes Gruppenfeld.");
     }
@@ -375,6 +426,10 @@ export const COMMAND_HANDLERS = Object.freeze({
         fallback: "",
         maxLength: DATA_LIMITS.metadataLength
       });
+    } else if (payload?.field === "careRule") {
+      student.careRule = normalizeCareRule(payload.value);
+    } else if (payload?.field === "careNote") {
+      student.careNote = normalizeSingleLineText(payload.value);
     } else {
       throw new CommandValidationError("Unbekanntes Feld für Teilnehmende.");
     }
@@ -385,7 +440,7 @@ export const COMMAND_HANDLERS = Object.freeze({
     if (!Array.isArray(payload?.plans) || payload.plans.length === 0) {
       throw new CommandValidationError("Keine Pläne zum Importieren gefunden.");
     }
-    const plans = clone(payload.plans);
+    const { plans } = normalizeImportPayload(payload.plans);
     if (payload.replace === true) {
       draft.plans = plans;
     } else {

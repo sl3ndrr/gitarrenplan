@@ -328,7 +328,7 @@
 .landscape-page .student-table td { height: 24px; padding-block: 2px; }
 .landscape-page .student-table .empty-row td { height: 17px; }
 
-#pages .student-note.print-only {
+#pages .student-note {
   display: table-cell !important;
   width: 22%;
   border-left: 1px solid #cbd5e1;

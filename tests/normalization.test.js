@@ -105,10 +105,10 @@ describe("zentrale Normalisierung", () => {
       ]
     });
     expect(plan.groups[0]).toMatchObject({
-      day: "Montag", time: "09:15 – 10:00 Uhr", start: "09:15", end: "10:00", label: ""
+      day: "Mo.", time: "09:15 – 10:00 Uhr", start: "09:15", end: "10:00", label: ""
     });
     expect(plan.groups[1]).toMatchObject({
-      day: "Mittwoch", time: "Fortgeschrittene", start: "", end: "", label: "Fortgeschrittene"
+      day: "mittwochs", time: "Fortgeschrittene", start: "", end: "", label: "Fortgeschrittene"
     });
   });
 

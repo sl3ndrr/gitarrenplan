@@ -157,10 +157,10 @@ test("lange Inhalte umbrechen ohne Slot- oder Footer-Overflow", async ({ page })
   expectNoOverflow(layout);
   const typography = await page.evaluate(() => ({
     student: parseFloat(getComputedStyle(document.querySelector(".student-table td")).fontSize),
-    group: parseFloat(getComputedStyle(document.querySelector(".time-text.print-only")).fontSize),
-    badge: parseFloat(getComputedStyle(document.querySelector(".class-badge.print-only")).fontSize),
+    group: parseFloat(getComputedStyle(document.querySelector(".time-text")).fontSize),
+    badge: parseFloat(getComputedStyle(document.querySelector(".class-badge")).fontSize),
     title: parseFloat(getComputedStyle(document.querySelector(".preview-document-title")).fontSize),
-    actions: getComputedStyle(document.querySelector(".student-actions")).display,
+    actions: document.querySelector(".student-actions"),
     headerRadius: parseFloat(getComputedStyle(document.querySelector(".header-inner")).borderTopLeftRadius),
     headerShadow: getComputedStyle(document.querySelector(".header-inner")).boxShadow
   }));
@@ -168,7 +168,7 @@ test("lange Inhalte umbrechen ohne Slot- oder Footer-Overflow", async ({ page })
   expect(typography.group).toBeGreaterThanOrEqual(14);
   expect(typography.badge).toBeGreaterThanOrEqual(12);
   expect(typography.title).toBeGreaterThanOrEqual(22);
-  expect(typography.actions).toBe("none");
+  expect(typography.actions).toBeNull();
   expect(typography.headerRadius).toBeGreaterThanOrEqual(7);
   expect(typography.headerRadius).toBeLessThanOrEqual(12);
   expect(typography.headerShadow).toBe("none");

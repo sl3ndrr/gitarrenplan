@@ -13,11 +13,12 @@ test("CSP erlaubt die App und CSSOM, während eingegebene Inhalte Text bleiben",
   await seedState(page, state);
   await page.goto("/");
   await expect(page.locator("meta[http-equiv='Content-Security-Policy']")).toHaveAttribute("content", /script-src 'self'/);
-  await expect(page.locator(".student-name .print-only").first()).toHaveText(scriptText);
+  await expect(page.locator(".student-name").first()).toHaveText(scriptText);
   await expect(page.locator("#pages img")).toHaveCount(0);
+  await page.locator("#viewMenu > summary").click();
   await page.locator("#zoomSelect").selectOption("1.25");
   await expect(page.locator("#zoomValue")).toHaveText("125 %");
   await page.locator("#proofBtn").click();
-  await expect(page.locator(".student-name .print-only").first()).toBeVisible();
+  await expect(page.locator(".student-name").first()).toBeVisible();
   expect(problems).toEqual([]);
 });

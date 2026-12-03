@@ -5,12 +5,13 @@ Eine browserbasierte, druckfreundliche Übersicht für Gitarrenunterricht. Plän
 ## Funktionen
 
 - Pläne anlegen, duplizieren, leeren und zurücksetzen
-- Gruppen nach Wochentag und Uhrzeit sortieren, Personen nach Namen oder Nachnamen
+- Unterrichtstag und Raum einmal pro Plan festlegen. Gruppen behalten ihre manuelle Reihenfolge, bis du nach Uhrzeit sortierst.
+- Betreuungsregeln pro Gruppe mit individuellen Regeln und Hinweisen pro Kind
 - Teilnehmende im Editor, direkt in der Gruppe oder zeilenweise aus der Zwischenablage hinzufügen
 - Gruppen und Teilnehmende mit der Maus ziehen oder über die Aktionsmenüs verschieben
 - Bis zu zehn Änderungen rückgängig machen und wiederholen
 - Alle Pläne als JSON sichern, bei einem Import hinzufügen oder komplett ersetzen
-- A4-Gruppenplan, Wochenübersicht oder Anwesenheitsliste im Hoch- oder Querformat
+- A4-Betreuungsübersicht, Gruppenplan, Wochenübersicht und Anwesenheitsliste im Hoch- oder Querformat
 - Zoom, Seitenauswahl, Doppelseite und Übersicht mit Belegung, Duplikaten, Zeitkonflikten und Sicherungsstatus
 
 ## Projektstruktur
@@ -26,6 +27,8 @@ gitarrenplan/
 │   ├── print.css               # Physisches Seitenformat und Druck-Shell
 │   ├── print-layout.css        # Gemeinsame Regeln für Druck und genaue Vorschau
 │   ├── motion.css              # Bewegungen bei erlaubter Animation
+│   ├── workspace.css           # Bedienelemente, Gruppenkarten und Dunkelmodus
+│   ├── care.css                # Gemeinsames Papierlayout der Betreuungsübersicht
 │   └── responsive.css          # Bildschirm-Breakpoints und reduzierte Bewegung
 ├── js/
 │   ├── app.js                  # Initialisierung und Zusammensetzen der Anwendung
@@ -38,6 +41,8 @@ gitarrenplan/
 │   ├── pagination.js           # Reine 2×2-/2×3-Paginierung für A4
 │   ├── utils.js                # Reine Hilfsfunktionen
 │   ├── print-formats.js        # Wochenübersicht und Anwesenheitsliste
+│   ├── care-print.js           # Gemessene Paginierung und Ausgabe der Betreuungsübersicht
+│   ├── group-editor.js         # Bearbeitbare Gruppenkarten
 │   ├── render.js               # Erzeugt die Planseiten und Auswahlfelder
 │   ├── ui/
 │   │   ├── feedback.js         # Modal- und Toast-Komponenten
@@ -82,6 +87,7 @@ Qualitätssicherung nutzt ausschließlich Dev-Abhängigkeiten:
 
 ~~~bash
 npm install
+npx playwright install chromium
 npm run lint
 npm run test:unit
 npm run test:browser
@@ -97,9 +103,10 @@ sie lokal. Local Storage gilt für den gesamten Origin. Auf `nutzer.github.io`
 teilen sich daher alle Projektseiten dieses Kontos den Speicher. Nutze für
 Unterrichtsdaten möglichst eine eigene Domain für diese Anwendung.
 
-**Exportieren** lädt alle Pläne mit Exportversion 3 einschließlich der
-planbezogenen Mindestzeilen und Druckeinstellungen herunter. Mit
-**Importieren** kannst du die Pläne hinzufügen oder den Bestand ersetzen.
+Im Menü **Plan** lädt **Exportieren** alle Pläne als JSON-Sicherung in
+Exportversion 4 herunter. Die Datei enthält auch Unterrichtstag, Raum und
+Betreuungsdaten. Mit **Importieren** kannst du gesicherte Pläne hinzufügen
+oder den Bestand ersetzen.
 Ein versehentliches Ersetzen kannst du rückgängig machen. Die Anwendung zeigt
 den letzten Export und erinnert nach zwölf weiteren Änderungen an eine Sicherung.
 
@@ -110,24 +117,60 @@ zur Verwendung einer passenden App-Version gesperrt.
 **Drucken / PDF** gibt das gewählte Ausgabeformat über den Browserdruck aus.
 Für eine bearbeitbare Sicherung verwendest du **Exportieren**.
 
+## Unterricht und Betreuung
+
+Wähle unter **Unterricht** einen Wochentag und trage den Raum ein. Du kannst
+einen unvollständigen Entwurf speichern. Neue Gruppen bekommen ihre Uhrzeit
+und auf Wunsch eine Bezeichnung. In der Gruppenkarte übernimmt **Zeit
+übernehmen** Beginn und Ende gemeinsam. **Nach Uhrzeit sortieren** ändert
+die Reihenfolge ausdrücklich.
+
+Öffne **Zeit und Betreuung bearbeiten**, um für eine Gruppe die Regel und
+einen kurzen Zusatz einzutragen. Ein Kind folgt der Regel seiner aktuellen
+Gruppe. Unter **Betreuung für dieses Kind** kannst du eine eigene Regel oder
+einen Hinweis ergänzen. Beim Gruppenwechsel bleiben diese Angaben erhalten.
+
+Neue Pläne öffnen mit der **Betreuungsübersicht**. Schalte
+**Betreuungshinweise anzeigen** aus, um aus denselben Daten einen Aushang
+zu drucken. Der Plan merkt sich die Auswahl. Alle Angaben bleiben in der
+Gruppenkarte und in der JSON-Sicherung erhalten. **Notizspalte anzeigen**
+steuert die freie Schreibfläche unabhängig davon.
+
+Bei alten Plänen mit mehreren oder ungeklärten Unterrichtstagen zeigt der
+Plankopf die betroffenen Gruppen und ihre ursprünglichen Angaben. Wähle
+einen Zieltag, trage den Unterrichtsraum ein und bestätige **Auf einen
+Unterrichtstag umstellen**. Du kannst die Umstellung in einem Schritt
+rückgängig machen.
+
 ## A4-Drucklayout und Fortsetzungen
 
-Der Gruppenplan verwendet standardmäßig A4 im Hochformat. Pläne mit bis zu vier logischen Gruppen werden auf jeder Seite in einem festen 2×2-Raster dargestellt. Ab fünf logischen Gruppen gilt auf allen Seiten ein festes 2×3-Raster mit höchstens sechs gleich großen Slots. Unbelegte Slots bleiben frei; eine einzelne letzte Gruppe wird harmonisch zentriert, aber niemals auf volle Breite gestreckt.
+Die Betreuungsübersicht setzt zwei unterschiedlich hohe Gruppenkarten pro
+Zeile in Planreihenfolge. Sie misst die Zeilen in der tatsächlichen
+Papierbreite. Passt eine Gruppe nicht auf eine Seite, trennt sie zwischen
+Kindern und wiederholt Gruppenkopf und sichtbare Gruppenregel mit dem
+Zusatz **Fortsetzung**. Eine einzelne letzte Karte behält ihre Spaltenbreite.
 
-Passt der Inhalt einer Gruppe nicht lesbar in einen Slot, teilt die Anwendung die echten Teilnehmendedaten auf weitere, gleich große Slots auf. Diese tragen denselben Gruppennamen und den Zusatz **Fortsetzung** und zählen wie jede andere Gruppe als belegter Rasterplatz. Konfigurierte Leerzeilen werden zuerst reduziert; vorhandene Namen werden weder ausgeblendet noch für ein Ein-Seiten-Ergebnis unlesbar verkleinert.
+Der Gruppenplan behält das feste 2×2-Raster bis vier logische Gruppen.
+Ab fünf Gruppen verwendet er auf allen Seiten ein 2×3-Raster. Die
+Wochenübersicht zeigt mindestens die fünf Werktage und fasst längere
+Namenslisten zusammen. Die Anwesenheitsliste bietet 8 bis 12 Datumsspalten.
+Die gespeicherte Ausgabe bestehender Pläne bleibt ausgewählt.
 
-Vor dem Öffnen des Druckdialogs speichert und rendert **Drucken / PDF** alle noch offenen Texteingaben synchron. Editorflächen, Aktionsbuttons, Empty States und Schatten werden nicht in das PDF übernommen. Die Druckseite bleibt 210 × 297 mm groß; die dezente Dokumentrundung bleibt erhalten.
+Vor dem Öffnen des Druckdialogs übernimmt **Drucken / PDF** offene
+Texteingaben und prüft die Seitenbegrenzungen. Das Papier bleibt im
+Dunkelmodus des Arbeitsplatzes hell. Die Betreuungsübersicht verwendet
+im Hochformat A4 mit 10 mm Seitenrändern.
 
 Benachbarte Slots desselben Tages erhalten eine gemeinsame Tagesüberschrift. Bei gemischten Tagen bleiben beide Beschriftungen erhalten; die manuelle Gruppenreihenfolge wird nicht geändert. Tagesfarben haben auch bei freien Tagesnamen eine neutrale Rückfallfarbe.
 
 Die Belegung zeigt `Teilnehmendezahl / max(Teilnehmendezahl, Mindest-Zeilen) Plätze`. Mindest-Zeilen sind keine Obergrenze. Die Kennzahlen zählen logische Gruppen und Teilnehmende jeweils einmal, unabhängig von Fortsetzungssegmenten.
 
-**Genau so wird gedruckt** zeigt das gewählte Format mit den Druckregeln.
+Unter **Ansicht** zeigt **Genau so wird gedruckt** das gewählte Format
+mit den Druckregeln. Das Menü enthält auch Zoom und Ausrichtung.
 **Bearbeiten** und **Vorschau** wechseln auf schmalen Bildschirmen zwischen
-den Arbeitsbereichen. Ab 1180 px bleibt die Werkzeugleiste beim Scrollen
-sichtbar. Ab 1800 px steht die Übersicht als dritte Spalte zur Verfügung.
-Die Doppelseite passt sich im Automatikmodus der verfügbaren Breite an.
-Zoom und aufgeklappte Editorbereiche merkt sich dein Browser.
+den Arbeitsbereichen. Auf größeren Geräten stehen Editor und Papier
+nebeneinander. **Übersicht & Prüfung** führt von einem Befund zur
+zugehörigen Gruppenkarte. Zoom und Dunkelmodus merkt sich dein Browser.
 
 | Kürzel | Aktion |
 | --- | --- |
@@ -139,13 +182,16 @@ Zoom und aufgeklappte Editorbereiche merkt sich dein Browser.
 | Strg/Cmd mit +, − oder Mausrad in der Vorschau | Zoomen |
 | ? | Hilfe zu Tastenkürzeln |
 
-Die App-Kürzel greifen außerhalb von Eingabefeldern. Wenn der Druck über
+Das Druckkürzel greift auch während der Eingabe. Wenn der Druck über
 das Browsermenü gestartet wird, kann der Browserdialog nicht von der App
 unterbrochen werden. Eine Überlaufmeldung erscheint dann nach dem Schließen.
 
 GitHub Actions führt Lint, Unit- und Browser-Tests sowie den PDF-Test aus.
 Die Prüfbelege enthalten Bildschirmansichten von 375 bis 3440 px und die
-Druckbeispiele. `npm run test:pdf` benötigt Chromium und Poppler. Für den
+Druckbeispiele. Für `npm run test:pdf` müssen `pdfinfo`, `pdftotext` und
+`pdftoppm` von Poppler im Suchpfad liegen. Playwright startet standardmäßig
+einen lokalen Python-Webserver. Mit `GITARRENPLAN_TEST_URL` kann die Suite
+einen bereits laufenden Testserver verwenden. Für den
 historischen Vorher-Vergleich benötigt der Browser-Test Commit `d6898a3`
 in der lokalen Git-Historie.
 
