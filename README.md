@@ -126,15 +126,17 @@ und auf Wunsch eine Bezeichnung. In der Gruppenkarte übernimmt **Zeit
 die Reihenfolge ausdrücklich.
 
 Öffne **Zeit und Betreuung bearbeiten**, um für eine Gruppe die Regel und
-einen kurzen Zusatz einzutragen. Ein Kind folgt der Regel seiner aktuellen
-Gruppe. Unter **Betreuung für dieses Kind** kannst du eine eigene Regel oder
-einen Hinweis ergänzen. Beim Gruppenwechsel bleiben diese Angaben erhalten.
+einen kurzen Zusatz einzutragen. In der Kinderzeile siehst du Name, Klasse
+und vorhandene Ausnahmen. Öffne die Zeile per Klick oder Enter, um die
+Angaben direkt zu bearbeiten. Ein Kind folgt der Regel seiner aktuellen
+Gruppe. Seine eigene Regel und sein Hinweis bleiben beim Gruppenwechsel erhalten.
 
 Neue Pläne öffnen mit der **Betreuungsübersicht**. Schalte
 **Betreuungshinweise anzeigen** aus, um aus denselben Daten einen Aushang
-zu drucken. Der Plan merkt sich die Auswahl. Alle Angaben bleiben in der
-Gruppenkarte und in der JSON-Sicherung erhalten. **Notizspalte anzeigen**
-steuert die freie Schreibfläche unabhängig davon.
+zu drucken. Die Option erscheint bei der Betreuungsübersicht und gilt für
+die Papieransicht und die mobile Liste. Der Plan merkt sich die Auswahl.
+Alle Angaben bleiben in der Gruppenkarte und in der JSON-Sicherung erhalten.
+**Notizspalte anzeigen** steuert die freie Schreibfläche unabhängig davon.
 
 Bei alten Plänen mit mehreren oder ungeklärten Unterrichtstagen zeigt der
 Plankopf die betroffenen Gruppen und ihre ursprünglichen Angaben. Wähle
@@ -168,7 +170,9 @@ Die Belegung zeigt `Teilnehmendezahl / max(Teilnehmendezahl, Mindest-Zeilen) Pl�
 Unter **Ansicht** zeigt **Genau so wird gedruckt** das gewählte Format
 mit den Druckregeln. Das Menü enthält auch Zoom und Ausrichtung.
 **Bearbeiten** und **Vorschau** wechseln auf schmalen Bildschirmen zwischen
-den Arbeitsbereichen. Auf größeren Geräten stehen Editor und Papier
+den Arbeitsbereichen. In der Betreuungsübersicht zeigt **Liste** die
+Gruppen einspaltig in lesbarer Größe. **Druckansicht** zeigt die A4-Seiten.
+Auf größeren Geräten stehen Editor und Papier
 nebeneinander. **Übersicht & Prüfung** führt von einem Befund zur
 zugehörigen Gruppenkarte. Zoom und Dunkelmodus merkt sich dein Browser.
 

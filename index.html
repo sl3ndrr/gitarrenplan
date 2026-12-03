@@ -160,7 +160,11 @@
                 <option value="attendance">Anwesenheitsliste</option>
               </select>
             </label>
-            <label class="toggle-control care-toggle"><input type="checkbox" data-layout-field="showCareInstructions"> Betreuungshinweise anzeigen</label>
+            <label class="toggle-control care-toggle" hidden><input type="checkbox" data-layout-field="showCareInstructions"> Betreuungshinweise anzeigen</label>
+            <div class="care-view-switch" id="careViewSwitch" role="group" aria-label="Ansicht der Betreuungsübersicht" hidden>
+              <button class="button btn-secondary" id="careListBtn" type="button" aria-controls="careList" aria-pressed="true">Liste</button>
+              <button class="button btn-secondary" id="carePaperBtn" type="button" aria-controls="pages" aria-pressed="false">Druckansicht</button>
+            </div>
             <div class="toolbar-pages">
               <label for="pageNav">Seite</label>
               <select id="pageNav" aria-label="Seite wählen"></select>
@@ -209,6 +213,7 @@
             </details>
           </div>
           <div id="pages" class="preview-region" tabindex="0" aria-label="Planseiten"></div>
+          <div id="careList" class="care-screen-list no-print" role="region" aria-label="Betreuungsliste" hidden></div>
         </section>
 
         <aside class="overview-panel no-print">

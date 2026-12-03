@@ -16,6 +16,13 @@ function clearSessionTimer(session) {
   }
 }
 
+function endSession(session) {
+  clearSessionTimer(session);
+  markLocalEditPending(session.key, false);
+  finalizeUndoGroup(session.key);
+  sessions.delete(session.key);
+}
+
 function createSession(element, config) {
   const session = {
     key: config.key,
@@ -26,6 +33,9 @@ function createSession(element, config) {
     createCommand: config.createCommand,
     keepInvalid: config.keepInvalid,
     onResult: config.onResult,
+    focusError: config.focusError,
+    owner: config.owner,
+    invalidResult: null,
     timer: null
   };
   sessions.set(session.key, session);
@@ -64,6 +74,7 @@ function commitSession(session, finalize) {
     silent: !finalize
   });
   session.onResult?.(result);
+  session.invalidResult = session.keepInvalid && !result.ok ? result : null;
 
   if (!result.ok) {
     if (result.error?.code === "STATE_CONFLICT" || session.keepInvalid) {
@@ -145,37 +156,46 @@ export function restoreTextEditElement(element, key, onResult) {
   session.element = element;
   session.onResult = onResult ?? session.onResult;
   element.value = session.latest;
+  if (session.invalidResult) session.onResult?.(session.invalidResult);
 }
 
-export function flushPendingTextEdits() {
+export function flushPendingTextEdits({ focusInvalid = false } = {}) {
   let firstError = null;
+  let invalidSession = null;
   for (const session of [...sessions.values()]) {
     const result = commitSession(session, true);
     if (!result.ok && !firstError) {
       firstError = result.error;
+      invalidSession = result.error?.code === "COMMAND_INVALID" ? session : null;
     }
   }
+  if (focusInvalid) invalidSession?.focusError?.(invalidSession.element);
   return firstError
     ? { ok: false, error: firstError }
     : { ok: true, error: null };
 }
 
+export function discardRemovedTextEdits(plans) {
+  for (const session of sessions.values()) {
+    const owner = session.owner;
+    if (!owner) continue;
+    const plan = plans.find(({ id }) => id === owner.planId);
+    const exists = plan?.groups.some((group) => owner.studentId
+      ? group.students.some(({ id }) => id === owner.studentId)
+      : group.id === owner.groupId);
+    if (!exists) endSession(session);
+  }
+}
+
 export function discardPendingTextEdits() {
   for (const session of sessions.values()) {
-    clearSessionTimer(session);
     session.element.value = String(session.getValue() ?? "");
-    markLocalEditPending(session.key, false);
+    endSession(session);
   }
-  sessions.clear();
 }
 
 export function disposeTextEdits() {
-  for (const session of sessions.values()) {
-    clearSessionTimer(session);
-    markLocalEditPending(session.key, false);
-    finalizeUndoGroup(session.key);
-  }
-  sessions.clear();
+  for (const session of sessions.values()) endSession(session);
 }
 
 export function bindDebouncedTextInput(element, configFactory) {

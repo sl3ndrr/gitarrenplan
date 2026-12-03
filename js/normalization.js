@@ -157,6 +157,11 @@ export function effectiveGroupDay(plan, group) {
   return plan.meta.scheduleMode === "legacy" ? normalizeWeekday(group.day) : plan.meta.day;
 }
 
+export function individualCareText(group, student) {
+  const rule = student.careRule !== group.careRule ? CARE_RULES[student.careRule]?.student : "";
+  return [rule, student.careNote].filter(Boolean).join(" · ");
+}
+
 export function normalizeGroupTime(source) {
   const legacy = normalizeSingleLineText(source.time);
   const match = legacy.match(/^(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})(?:\s+Uhr)?$/i);
