@@ -24,6 +24,7 @@ import {
 import { loadState } from "./storage.js";
 import {
   discardPendingTextEdits,
+  discardRemovedTextEdits,
   disposeTextEdits,
   flushPendingTextEdits
 } from "./ui/text-edit.js";
@@ -70,6 +71,7 @@ function showConflictDialog() {
 
 function handleStateEvent(event) {
   if (event.type === "change") {
+    discardRemovedTextEdits(event.state.plans);
     const scope = { ...(event.render || {}) };
     if (event.commandType === "group/add" && event.value?.groupId) {
       scope.preferredGroupId = event.value.groupId;

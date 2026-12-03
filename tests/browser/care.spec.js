@@ -35,7 +35,7 @@ test("erfasst und verschiebt Kinder, übernimmt Texte vor dem Druck und behält 
   await first.locator('[data-add-field="className"]').press("Enter");
   await first.getByRole("textbox", { name: "Name hinzufügen" }).fill("Bela Wind");
   await first.getByRole("button", { name: "Kind hinzufügen" }).click();
-  await first.locator(".editor-student").first().getByText("Betreuung für dieses Kind").click();
+  await first.locator(".editor-student .student-edit > summary").first().press("Enter");
   await first.locator(".editor-student").first().getByLabel("Eigene Regel").selectOption("independent");
   await expect(page.locator(".care-exception")).toHaveText("Geht selbstständig");
 
@@ -139,6 +139,35 @@ test("übernimmt Änderungen im zweiten Tab und schützt einen neueren Speichers
   await expect(other.locator("#saveStatus")).toContainText("konnte nicht gespeichert werden");
 });
 
+test("zeigt Kinder kompakt an und korrigiert die Klasse per Tastatur am selben Platz", async ({ page }) => {
+  await seedState(page, createCareState());
+  await page.goto("/");
+  const firstGroup = page.locator(".editor-group").first();
+  const firstStudent = firstGroup.locator(".editor-student").first();
+  const summary = firstStudent.locator(".student-edit > summary");
+  await expect(summary).toContainText("Liv Abendroth");
+  await expect(summary).toContainText("2a");
+  await expect(firstStudent.getByLabel("Klasse", { exact: true })).toBeHidden();
+  await expect(firstGroup.getByRole("button", { name: "Kind hinzufügen" })).toBeVisible();
+  const compactHeight = await firstStudent.evaluate((row) => row.getBoundingClientRect().height);
+  expect(compactHeight).toBeLessThan(51);
+  await summary.press("Enter");
+  await summary.press("Tab");
+  await page.keyboard.press("Tab");
+  const classField = firstStudent.getByLabel("Klasse", { exact: true });
+  await expect(classField).toBeFocused();
+  await classField.fill("3c");
+  await classField.press("Enter");
+  await expect(summary).toContainText("3c");
+  await expect(page.locator("#pages .care-class").first()).toHaveText("3c");
+  await summary.press("Enter");
+  await expect(classField).toBeHidden();
+
+  const childWithException = page.locator(".editor-group").nth(1);
+  await childWithException.locator(".editor-group-summary").click();
+  await expect(childWithException.locator(".student-summary-exception").first()).toHaveText("Geht selbstständig");
+});
+
 test("zeigt den neuen Arbeitsplatz nebeneinander und bei 375 px in beiden Ansichten", async ({ page }) => {
   await mkdir("output/evidence", { recursive: true });
   await seedState(page, createCareState());
@@ -148,6 +177,8 @@ test("zeigt den neuen Arbeitsplatz nebeneinander und bei 375 px in beiden Ansich
   await expect(page.locator(".page")).toHaveCount(1);
   const physicalPage = page.locator(".page");
   await expect(physicalPage).toHaveCSS("padding-top", "37.7953px");
+  await expect(page.locator("#pages .care-name").first()).toHaveCSS("font-size", "15.3333px");
+  await expect(page.locator("#pages .care-exception").first()).toHaveCSS("border-top-style", "solid");
   await page.screenshot({ path: "output/evidence/betreuung-desktop.png" });
   await page.setViewportSize({ width: 375, height: 950 });
   await page.locator("#editViewBtn").click();
@@ -157,11 +188,46 @@ test("zeigt den neuen Arbeitsplatz nebeneinander und bei 375 px in beiden Ansich
   await expect(page.locator("#exportBtn")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.locator("#planMenu > summary").press("Escape");
+  await page.locator("#groups-title").click();
   await page.screenshot({ path: "output/evidence/betreuung-mobil-editor.png" });
   await page.locator("#previewViewBtn").click();
-  await expect(page.getByLabel("Betreuungshinweise anzeigen")).toBeVisible();
-  await expect(page.locator(".care-schedule")).toBeVisible();
+  const toggle = page.getByLabel("Betreuungshinweise anzeigen");
+  const list = page.getByRole("region", { name: "Betreuungsliste" });
+  const pages = page.locator("#pages");
+  await expect(toggle).toBeVisible();
+  await expect(list.locator(".care-schedule")).toHaveText("Freitag · Klangraum 4");
+  await expect(list.locator(".care-name")).toHaveCount(21);
+  await expect(list.locator(".care-name").first()).toHaveCSS("font-size", "16px");
+  await expect(list.locator(".care-exception")).toHaveCount(3);
+  await expect(pages).toBeHidden();
+  await expect(page.locator(".toolbar-pages")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: "output/evidence/betreuung-mobil-liste.png" });
+
+  await toggle.uncheck();
+  await expect(list.locator(".care-exception")).toHaveCount(0);
+  await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
+  await page.locator("#printBtn").click();
+  await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+  await page.emulateMedia({ media: "print" });
+  await expect(list).toBeHidden();
+  await expect(pages).toBeVisible();
+  await expect(pages.locator(".care-name")).toHaveCount(21);
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "Druckansicht", exact: true }).click();
+  await expect(pages).toBeVisible();
+  await expect(list).toBeHidden();
+  await expect(pages.locator(".care-exception")).toHaveCount(0);
+  await expect(toggle).not.toBeChecked();
+  for (const output of ["week", "attendance", "groups"]) {
+    await page.locator("#outputFormat").selectOption(output);
+    await expect(toggle).toBeHidden();
+    await expect(page.locator("#careViewSwitch")).toBeHidden();
+  }
+  await page.locator("#outputFormat").selectOption("care");
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(pages.locator(".care-exception")).toHaveCount(3);
   await page.screenshot({ path: "output/evidence/betreuung-mobil-vorschau.png" });
   await page.locator("#viewMenu > summary").click();
   const rule = page.locator(".care-rule").first();
@@ -170,7 +236,6 @@ test("zeigt den neuen Arbeitsplatz nebeneinander und bei 375 px in beiden Ansich
   await expect(page.locator("#app-shell")).toHaveAttribute("data-theme", "dark");
   await expect(physicalPage).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(rule).toHaveCSS("color", ruleColor);
-  await page.locator("#proofBtn").click();
-  await expect(page.locator(".care-card")).toHaveCount(7);
+  await expect(pages.locator(".care-card")).toHaveCount(7);
   await expect(physicalPage).toHaveCSS("padding-top", "37.7953px");
 });

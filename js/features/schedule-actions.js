@@ -4,7 +4,7 @@ import { effectiveGroupDay } from "../normalization.js";
 import { flushRender } from "../render.js";
 import { openBulkEntry } from "./bulk-entry.js";
 import { initialiseDragDrop } from "./drag-drop.js";
-import { dispatch, getActivePlan } from "../state.js";
+import { dispatch, getActivePlan, getActivePlanId } from "../state.js";
 import { showModal } from "../ui/feedback.js";
 import {
   beginTextEdit,
@@ -17,9 +17,11 @@ import { redo, undo } from "./history.js";
 
 function inlineConfig(element) {
   const { inlineKey, inlineType, field, groupId, studentId } = element.dataset;
+  const owner = { planId: getActivePlanId(), groupId, studentId };
   if (inlineType === "group") {
     return {
       key: inlineKey,
+      owner,
       getValue: () => {
         const group = getActivePlan().groups.find((item) => item.id === groupId);
         return group?.[field] ?? "";
@@ -31,18 +33,30 @@ function inlineConfig(element) {
     };
   }
 
+  const studentGroup = () => getActivePlan().groups
+    .find((group) => group.students.some(({ id }) => id === studentId));
   return {
     key: inlineKey,
+    owner,
     getValue: () => {
-      const group = getActivePlan().groups.find((item) => item.id === groupId);
-      const student = group?.students.find((item) => item.id === studentId);
+      const student = studentGroup()?.students.find((item) => item.id === studentId);
       return student?.[field] ?? "";
     },
     createCommand: (value) => ({
       type: "student/update",
-      payload: { groupId, studentId, field, value }
+      payload: { groupId: studentGroup()?.id ?? groupId, studentId, field, value }
     })
   };
+}
+
+function focusInvalidInterval(element) {
+  const editor = element.closest(".interval-editor");
+  if (!editor) return;
+  document.getElementById("editViewBtn")?.click();
+  editor.closest(".editor-group").open = true;
+  editor.closest(".editor-group-configuration").open = true;
+  const fields = [...editor.querySelectorAll("[data-clock]")];
+  (fields.find((field) => !field.value) ?? fields.at(-1))?.focus();
 }
 
 function intervalEdit(editor) {
@@ -51,8 +65,10 @@ function intervalEdit(editor) {
   const groupId = editor.closest(".editor-group").dataset.groupId;
   const config = {
     key: element.dataset.intervalKey,
+    owner: { planId: getActivePlanId(), groupId },
     manual: true,
     keepInvalid: true,
+    focusError: focusInvalidInterval,
     onResult: (result) => updateIntervalError(editor, result),
     getValue: () => {
       const { start, end } = getActivePlan().groups.find((item) => item.id === groupId) ?? {};

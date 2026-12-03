@@ -1,7 +1,9 @@
 import { dispatch, getActivePlan, getPlans } from "../state.js";
 import { showModal } from "../ui/feedback.js";
+import { flushPendingTextEdits } from "../ui/text-edit.js";
 
 function createPlan() {
+  if (!flushPendingTextEdits({ focusInvalid: true }).ok) return;
   showModal({
     title: "Neuer Plan",
     message: "Wie soll der neue Plan heißen?",
@@ -16,6 +18,8 @@ function createPlan() {
 }
 
 function duplicatePlan() {
+  document.getElementById("planMenu")?.removeAttribute("open");
+  if (!flushPendingTextEdits({ focusInvalid: true }).ok) return;
   dispatch({
     type: "plan/duplicate",
     payload: { planId: getActivePlan().id }

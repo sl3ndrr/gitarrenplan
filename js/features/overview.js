@@ -102,7 +102,7 @@ export function initialiseOverview(pages) {
     if (pending !== null) window.clearTimeout(pending);
     pending = window.setTimeout(() => {
       pending = null;
-      if (!panel.open || !pages.clientWidth) return;
+      if (!panel.open) return;
       if (total > 1000) {
         warnings.append(warning("Druckprüfung beim Drucken", [], "info"));
         return;

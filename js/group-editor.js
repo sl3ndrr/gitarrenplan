@@ -1,4 +1,5 @@
 import { CARE_RULES, DATA_LIMITS } from "./config.js";
+import { individualCareText } from "./normalization.js";
 import { restoreTextEditElement } from "./ui/text-edit.js";
 import { escapeHtml } from "./utils.js";
 
@@ -59,14 +60,17 @@ function careFields(group, student) {
 }
 
 function renderStudent(group, student) {
+  const note = individualCareText(group, student);
   return '<li class="editor-student" draggable="true" data-drag-kind="student" data-student-id="'
-    + escapeHtml(student.id) + '"><div class="editor-student-fields">'
+    + escapeHtml(student.id) + '"><details class="student-edit" data-disclosure="student:' + escapeHtml(student.id) + '">'
+    + '<summary data-focus-key="student:' + escapeHtml(student.id) + '">'
+    + '<span class="student-summary-name">' + escapeHtml(student.name || "Name fehlt") + '</span>'
+    + (student.className ? '<span class="student-summary-class">' + escapeHtml(student.className) + '</span>' : '')
+    + (note ? '<span class="student-summary-exception">' + escapeHtml(note) + '</span>' : '')
+    + '</summary><div class="editor-student-detail"><div class="editor-student-fields">'
     + input(group, { student, field: "name", label: "Name", length: DATA_LIMITS.personNameLength })
-    + input(group, { student, field: "className", label: "Klasse" }) + menu(group, student)
-    + '</div><details class="student-care" data-disclosure="care:' + escapeHtml(student.id) + '">'
-    + '<summary data-focus-key="student-care:' + escapeHtml(student.id) + '">Betreuung für dieses Kind'
-    + (student.careRule || student.careNote ? ' · individuell' : '') + '</summary>'
-    + careFields(group, student) + '</details></li>';
+    + input(group, { student, field: "className", label: "Klasse" }) + '</div>'
+    + careFields(group, student) + '</div></details>' + menu(group, student) + '</li>';
 }
 
 function invalidInterval(group) {
@@ -153,7 +157,7 @@ export function renderGroupEditor(plan, preferredGroupId) {
     group.id === preferredGroupId || (samePlan && oldGroups.has(group.id)
       ? disclosures.get("group:" + group.id) : index === 0))).join("");
   if (samePlan) {
-    root.querySelectorAll(".student-care, .editor-group-configuration").forEach((element) => {
+    root.querySelectorAll(".student-edit, .editor-group-configuration").forEach((element) => {
       if (disclosures.has(element.dataset.disclosure)) element.open = disclosures.get(element.dataset.disclosure);
     });
     root.querySelectorAll("[data-add-key]").forEach((element) => { element.value = drafts.get(element.dataset.addKey) ?? ""; });

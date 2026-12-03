@@ -1,5 +1,5 @@
 import { CARE_RULES } from "./config.js";
-import { effectiveGroupDay } from "./normalization.js";
+import { effectiveGroupDay, individualCareText } from "./normalization.js";
 import { escapeHtml, formatDate } from "./utils.js";
 
 function joined(values) {
@@ -19,10 +19,9 @@ export function renderCareHeader(plan) {
 }
 
 function renderStudent(student, group, { showCareInstructions, showNotes }) {
-  const rule = student.careRule !== group.careRule ? CARE_RULES[student.careRule]?.student : "";
-  const note = showCareInstructions ? joined([rule, student.careNote]) : "";
-  return '<li class="care-student"><div class="care-student-name"><span>' + escapeHtml(student.name) + '</span>'
-    + (note ? ' <span class="care-exception">' + note + '</span>' : '') + '</div><span class="care-class">'
+  const note = showCareInstructions ? individualCareText(group, student) : "";
+  return '<li class="care-student"><div class="care-student-name"><span class="care-name">' + escapeHtml(student.name) + '</span>'
+    + (note ? ' <span class="care-exception">' + escapeHtml(note) + '</span>' : '') + '</div><span class="care-class">'
     + escapeHtml(student.className) + '</span>' + (showNotes ? '<span class="care-writing-space" aria-label="Notiz"></span>' : '')
     + '</li>';
 }
@@ -50,6 +49,12 @@ export function renderCareRows(plan, rows) {
   return '<div class="care-grid">' + rows.map((row) => '<div class="care-row">' + row.map((segment) => (
     renderCareCard(plan, segment.group, segment.students, segment.continuation)
   )).join("") + '</div>').join("") + '</div>';
+}
+
+export function renderCareList(plan) {
+  const screenPlan = { ...plan, layout: { ...plan.layout, showNotes: false } };
+  const rows = plan.groups.map((group) => [{ group, students: group.students }]);
+  return renderCareHeader(screenPlan) + renderCareRows(screenPlan, rows);
 }
 
 export function carePageClass(plan) {

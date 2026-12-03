@@ -1,5 +1,7 @@
+import { renderCareList } from "../care-print.js";
 import { setPrintPresentation } from "../render.js";
 import { safeGetItem, safeSetItem } from "../persistence.js";
+import { getActivePlan } from "../state.js";
 import { motionAllowed } from "../ui/motion.js";
 import { showModal } from "../ui/feedback.js";
 import { initialiseOverview } from "./overview.js";
@@ -67,16 +69,41 @@ export function initialiseWorkspace() {
   };
   const select = get("zoomSelect");
   const navigation = get("pageNav");
+  const pageControls = navigation.closest(".toolbar-pages");
   const zoomValue = get("zoomValue");
+  const careViewSwitch = get("careViewSwitch");
+  const careList = get("careList");
+  const mobile = window.matchMedia("(max-width: 1049px)");
   const preference = readPreference(VIEW_KEY);
   let zoom = ZOOM_LEVELS.includes(preference.zoom) ? preference.zoom : "fit";
   let spread = typeof preference.spread === "boolean" ? preference.spread : null;
   let proof = false;
+  let careMode = preference.careMode === "paper" ? "paper" : "list";
+  let listedPage = null;
   let scale = 1;
   let current = 0;
   let navigationUntil = 0;
   let frames = [];
-  const save = () => safeSetItem(VIEW_KEY, JSON.stringify({ zoom, spread }));
+  const save = () => safeSetItem(VIEW_KEY, JSON.stringify({ zoom, spread, careMode }));
+
+  function updateCareView() {
+    const page = frames[0]?.firstElementChild;
+    const canSwitch = mobile.matches && page?.dataset.grid === "care";
+    const list = canSwitch && careMode === "list";
+    shell.dataset.careView = list ? "list" : "paper";
+    careViewSwitch.hidden = !canSwitch;
+    careList.hidden = !list;
+    get("careListBtn").setAttribute("aria-pressed", String(list));
+    get("carePaperBtn").setAttribute("aria-pressed", String(canSwitch && !list));
+    pageControls.hidden = list || frames.length < 2;
+    if (!list && listedPage) {
+      careList.replaceChildren();
+      listedPage = null;
+    } else if (list && listedPage !== page) {
+      careList.innerHTML = renderCareList(getActivePlan());
+      listedPage = page;
+    }
+  }
 
   function updateNavigator(index) {
     if (!frames.length) return;
@@ -142,6 +169,7 @@ export function initialiseWorkspace() {
       sizeObserver?.observe(frame.firstElementChild);
     });
     updateNavigator(current);
+    updateCareView();
     resize();
   }
 
@@ -149,7 +177,22 @@ export function initialiseWorkspace() {
     shell.dataset.smallView = view;
     get("editViewBtn").setAttribute("aria-pressed", String(view === "edit"));
     get("previewViewBtn").setAttribute("aria-pressed", String(view === "preview"));
+    updateCareView();
     resize();
+  }
+
+  function setProof(active) {
+    proof = active;
+    shell.classList.toggle("print-proof", proof);
+    get("proofBtn").setAttribute("aria-pressed", String(proof));
+    setPrintPresentation("proof", proof);
+  }
+
+  function selectCareView(mode) {
+    careMode = mode;
+    setProof(mode === "paper");
+    save();
+    switchView("preview");
   }
 
   function resizeWithMotion() {
@@ -181,14 +224,21 @@ export function initialiseWorkspace() {
   const mutations = new window.MutationObserver(refresh);
   mutations.observe(pages, { childList: true });
   listen(window, "resize", resize);
+  listen(mobile, "change", () => {
+    updateCareView();
+    resize();
+  });
   listen(get("editViewBtn"), "click", () => switchView("edit"));
   listen(get("previewViewBtn"), "click", () => switchView("preview"));
+  listen(get("careListBtn"), "click", () => selectCareView("list"));
+  listen(get("carePaperBtn"), "click", () => selectCareView("paper"));
   listen(get("shortcutHelp"), "click", help);
   listen(get("proofBtn"), "click", () => {
-    proof = !proof;
-    shell.classList.toggle("print-proof", proof);
-    get("proofBtn").setAttribute("aria-pressed", String(proof));
-    setPrintPresentation("proof", proof);
+    if (shell.dataset.careView === "list") {
+      selectCareView("paper");
+      return;
+    }
+    setProof(!proof);
     switchView("preview");
   });
   listen(get("spreadBtn"), "click", () => {

@@ -79,8 +79,20 @@
   border-top: 1px solid #dfe1e2;
 }
 .care-student-name, .care-class { min-width: 0; font-weight: 600; }
+.care-student-name { font-size: 11.5pt; }
 .care-class { text-align: right; }
-.care-exception { margin-left: .8mm; color: #794424; font-size: 9pt; font-weight: 700; }
+.care-exception {
+  display: inline-block;
+  max-width: calc(100% - .35em);
+  margin-left: .35em;
+  padding: .04em .38em;
+  border: 1px solid currentColor;
+  border-radius: .22em;
+  color: #794424;
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.16;
+}
 .care-with-notes .care-student { grid-template-columns: minmax(0, 1fr) minmax(14mm, 16%) minmax(17mm, 24%); }
 .care-writing-space { align-self: stretch; border-left: 1px solid #d7d9da; }
 .care-empty { font-size: 10.5pt; }

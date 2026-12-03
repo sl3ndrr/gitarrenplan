@@ -190,6 +190,8 @@ function renderPages(motion) {
   const fragment = document.createDocumentFragment();
   const minRows = plan.layout.minRows;
   const { output, orientation } = plan.layout;
+  const careToggle = document.querySelector(".care-toggle");
+  if (careToggle) careToggle.hidden = output !== "care";
   const groups = plan.groups.map((group) => ({ ...group, day: effectiveGroupDay(plan, group) }));
   const careHeader = output === "care" ? renderCareHeader(plan) : "";
   const pagination = output === "care" ? { pages: paginateCare(plan, careHeader) }

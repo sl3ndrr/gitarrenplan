@@ -62,6 +62,7 @@ test("Dialog bleibt per Tastatur geschlossen fokussierbar und gibt Fokus zurück
 test("Inline-Bearbeitung lässt sich mit Escape verwerfen und mit Enter bestätigen", async ({ page }) => {
   await seedState(page, createState(1));
   await page.goto("/");
+  await page.locator(".student-edit > summary").first().press("Enter");
   const nameInput = page.locator('[data-inline-type="student"][data-student-id="student-0-1"][data-field="name"]');
 
   await nameInput.focus();
