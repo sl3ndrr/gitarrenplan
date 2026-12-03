@@ -7,6 +7,13 @@ export function mountAppFixture() {
     <input id="metaTeacher" type="text">
     <input id="metaLocation" type="text">
     <input id="metaTerm" type="text">
+    <select id="metaDay"><option value="">Tag wählen</option></select>
+    <span id="dayMissing"></span><span id="roomMissing"></span>
+    <input id="metaRoom" type="text"><input id="metaContact" type="text">
+    <details id="legacySchedule"><div id="legacyDayList"></div>
+      <select id="conversionDay"><option value="">Tag wählen</option></select>
+      <button id="consolidateSchedule" type="button"></button>
+    </details>
     <input id="minRows" type="number">
     <input id="colorIntensity" type="range">
     <output id="colorIntensityValue"></output>
@@ -18,11 +25,11 @@ export function mountAppFixture() {
     <button id="deletePlanBtn" type="button">Löschen</button>
     <button id="clearPlanBtn" type="button">Leeren</button>
     <button id="resetBtn" type="button">Zurücksetzen</button>
-    <select id="newGroupDay">
+    <label id="newGroupDayLabel"><select id="newGroupDay">
       <option value="">Kein Wochentag</option>
       <option value="Montag">Montag</option>
       <option value="Dienstag">Dienstag</option>
-    </select>
+    </select></label>
     <input id="newGroupTime" type="text">
     <button id="addGroupBtn" type="button">Gruppe hinzufügen</button>
     <fieldset id="studentForm" aria-describedby="studentFormHint">
@@ -37,6 +44,7 @@ export function mountAppFixture() {
     <button id="exportBtn" type="button">Export</button>
     <button id="importBtn" type="button">Import</button>
     <input id="importFile" type="file">
+    <div id="groupEditor"></div>
     <section id="pages"></section>
     </main>
     <div id="toast-container"></div>

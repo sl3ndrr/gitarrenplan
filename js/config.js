@@ -7,9 +7,9 @@ export const STORAGE_KEYS = Object.freeze({
   legacyMetaV1: "gitarrenunterricht_meta_v1"
 });
 
-export const APP_STATE_VERSION = 4;
-export const EXPORT_VERSION = 3;
-export const SUPPORTED_EXPORT_VERSIONS = Object.freeze([1, 2, 3]);
+export const APP_STATE_VERSION = 5;
+export const EXPORT_VERSION = 4;
+export const SUPPORTED_EXPORT_VERSIONS = Object.freeze([1, 2, 3, 4]);
 export const MAX_UNDO_STEPS = 10;
 export const DEFAULT_MIN_ROWS = 6;
 
@@ -47,20 +47,30 @@ export const DEFAULT_META = Object.freeze({
   title: "Gitarrenunterricht",
   teacher: "",
   location: "",
-  term: ""
+  term: "",
+  contact: "",
+  day: "",
+  room: "",
+  scheduleMode: "single"
 });
 
 export const WEEKDAYS = Object.freeze([
   "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"
 ]);
 
+export const CARE_RULES = Object.freeze({
+  independent: Object.freeze({ group: "Gehen selbstständig", student: "Geht selbstständig" }),
+  send: Object.freeze({ group: "Bitte schicken", student: "Bitte schicken" }),
+  pickup: Object.freeze({ group: "Lehrkraft holt ab", student: "Lehrkraft holt ab" })
+});
 
 export const DEFAULT_LAYOUT = Object.freeze({
   minRows: DEFAULT_MIN_ROWS,
   orientation: "portrait",
-  output: "groups",
+  output: "care",
   attendanceColumns: 10,
   showNotes: false,
+  showCareInstructions: true,
   showUpdatedAt: true,
   monochrome: false
 });

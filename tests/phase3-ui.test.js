@@ -176,8 +176,7 @@ describe("Dokumentsemantik und Empty State", () => {
       cell.getAttribute("scope")
     ])).toEqual([
       ["Name", "col"],
-      ["Klasse", "col"],
-      ["Aktionen", "col"]
+      ["Klasse", "col"]
     ]);
     expect([...table.querySelectorAll(".empty-row:not(.inline-add-row)")]
       .every((row) => row.getAttribute("aria-hidden") === "true")).toBe(true);

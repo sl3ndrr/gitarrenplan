@@ -14,15 +14,40 @@
     <link rel="stylesheet" href="css/print.css">
     <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="css/workspace.css">
+    <link rel="stylesheet" href="css/care.css">
     <link rel="stylesheet" href="css/print-layout.css" id="printLayoutStyles" media="print">
   </head>
   <body>
     <main id="app-shell" class="wrapper">
       <header class="app-header no-print">
-        <div class="app-brand"><span aria-hidden="true" class="brand-mark">▼</span>
-          <h1>Gitarrenplan</h1><span>Unterrichtsplanung</span>
+        <div class="app-brand">
+          <span class="brand-mark" aria-hidden="true">♫</span>
+          <h1>Gitarrenplan</h1>
         </div>
-        <span id="saveStatus" role="status">Alle Änderungen sind lokal gespeichert</span>
+        <div class="plan-picker">
+          <label class="visually-hidden" for="planSelect">Aktiver Plan</label>
+          <select id="planSelect"></select>
+          <details class="toolbar-menu" id="planMenu">
+            <summary class="button btn-secondary">Plan</summary>
+            <div class="toolbar-menu-content">
+              <button class="button btn-secondary" id="newPlanBtn" type="button">Neuer Plan</button>
+              <button class="button btn-secondary" id="duplicatePlanBtn" type="button">Plan duplizieren</button>
+              <button class="button btn-secondary" id="exportBtn" type="button">Exportieren</button>
+              <button class="button btn-secondary" id="importBtn" type="button">Importieren</button>
+              <button class="button btn-secondary" id="clearPlanBtn" type="button">Plan vollständig leeren</button>
+              <button class="button btn-secondary" id="resetBtn" type="button">Plan auf Standardwerte zurücksetzen</button>
+              <button class="button btn-danger" id="deletePlanBtn" type="button">Plan löschen</button>
+            </div>
+          </details>
+        </div>
+        <div class="header-actions">
+          <div class="toolbar-history">
+            <button class="button btn-secondary" id="undoBtn" type="button" disabled><span aria-hidden="true">↶</span><span class="history-label">Rückgängig</span></button>
+            <button class="button btn-secondary" id="redoBtn" type="button" disabled><span aria-hidden="true">↷</span><span class="history-label">Wiederholen</span></button>
+          </div>
+          <button class="button btn-primary" id="printBtn" type="button">Drucken / PDF</button>
+        </div>
       </header>
 
       <section id="recoveryNotice" class="notice-panel no-print" aria-label="Hinweise zu gespeicherten Daten" hidden></section>
@@ -31,216 +56,177 @@
         <button class="button btn-secondary" id="previewViewBtn" type="button" aria-pressed="true">Vorschau</button>
       </div>
       <div class="workspace-layout">
-      <div class="utility-actions no-print" role="group" aria-label="Werkzeuge für den Plan">
-        <div class="toolbar-history">
-          <button class="button btn-secondary" id="undoBtn" type="button" disabled>Rückgängig</button>
-          <button class="button btn-secondary" id="redoBtn" type="button" disabled>Wiederholen</button>
-        </div>
-        <div class="toolbar-view">
-          <button class="button btn-secondary" id="proofBtn" type="button" aria-pressed="false">Genau so wird gedruckt</button>
-          <button class="button btn-secondary" id="spreadBtn" type="button" aria-pressed="false">Doppelseite</button>
-        </div>
-        <div class="toolbar-zoom">
-          <button class="button btn-secondary" id="zoomOut" type="button" aria-label="Verkleinern">−</button>
-          <output id="zoomValue">100 %</output>
-          <button class="button btn-secondary" id="zoomIn" type="button" aria-label="Vergrößern">+</button>
-          <label class="visually-hidden" for="zoomSelect">Zoom</label>
-          <select id="zoomSelect">
-            <option value="fit">Breite anpassen</option>
-            <option value="0.75">75 %</option>
-            <option value="1">100 %</option>
-            <option value="1.25">125 %</option>
-            <option value="1.5">150 %</option>
-          </select>
-        </div>
-        <div class="toolbar-pages">
-          <label for="pageNav">Seite</label>
-          <select id="pageNav" aria-label="Seite wählen"></select>
-          <span id="pageCount"></span>
-        </div>
-        <div class="toolbar-files">
-          <button class="button btn-secondary" id="exportBtn" type="button">Exportieren</button>
-          <button class="button btn-secondary" id="importBtn" type="button">Importieren</button>
-        </div>
-        <div class="toolbar-print"><button class="button btn-primary" id="printBtn" type="button">Drucken / PDF</button></div>
-        <button class="button btn-secondary" id="shortcutHelp" type="button" aria-label="Tastenkürzel">?</button>
-      </div>
-      <section class="editor-panel no-print" aria-labelledby="editor-title">
-        <h2 id="editor-title">Plan bearbeiten</h2>
-
-        <label for="planSelect">Aktiver Plan</label>
-        <select id="planSelect"></select>
-        <div class="editor-grid">
-          <details open class="editor-box" aria-labelledby="new-group-title">
-            <summary><span class="editor-section-title" id="new-group-title">Neue Gruppe</span></summary>
-            <div class="editor-section-content">
-
-            <label for="newGroupDay">Wochentag</label>
-            <select id="newGroupDay" aria-label="Wochentag für neue Gruppe">
-              <option value="">Kein Wochentag</option>
-            </select>
-
-            <div class="time-pair">
-              <label>Beginn <input id="newGroupStart" type="time"></label>
-              <label>Ende <input id="newGroupEnd" type="time"></label>
-            </div>
-            <label for="newGroupTime">Bezeichnung (optional)</label>
-            <input id="newGroupTime" type="text" placeholder="z. B. Fortgeschrittene">
-            <datalist id="weekdays"></datalist>
-
-            <button class="button btn-primary" id="addGroupBtn" type="button">Gruppe hinzufügen</button>
-            <button class="button btn-secondary" id="sortScheduleBtn" type="button">Nach Wochentag und Uhrzeit sortieren</button>
-          </div></details>
-
-          <details class="editor-box" open aria-labelledby="new-student-title">
-            <summary><span class="editor-section-title" id="new-student-title">Teilnehmende hinzufügen</span></summary>
-            <div class="editor-section-content">
-          <fieldset class="editor-fieldset" id="studentForm" aria-describedby="studentFormHint">
-            <legend class="visually-hidden">Teilnehmende hinzufügen</legend>
-
-            <label for="groupSelect">Gruppe auswählen</label>
-            <select id="groupSelect"></select>
-
-            <label for="studentName">Name</label>
-            <input id="studentName" type="text" placeholder="Name eingeben">
-
-            <label for="studentClass">Klasse</label>
-            <input id="studentClass" type="text" placeholder="z. B. Klasse 2 b">
-
-            <div class="button-row">
-              <button class="button btn-success" id="addStudentBtn" type="button">Hinzufügen</button>
-              <button class="button btn-secondary" id="bulkStudentsBtn" type="button">Mehrere einfügen</button>
-            </div>
-            <p id="studentFormHint" class="form-hint hidden">Lege zuerst eine Gruppe an, um Teilnehmende hinzuzufügen.</p>
-          </fieldset>
-            </div>
-          </details>
-          <details class="editor-box full-width" aria-labelledby="plan-management-title">
-            <summary><span class="editor-section-title" id="plan-management-title">Planverwaltung</span></summary>
-            <div class="editor-section-content">
-            <div class="plan-row">
-              <div>
+        <section class="editor-panel no-print" aria-labelledby="editor-title">
+          <h2 id="editor-title" class="visually-hidden">Plan bearbeiten</h2>
+          <div class="editor-grid">
+            <section class="editor-box schedule-head" aria-labelledby="scheduleTitle">
+              <h3 id="scheduleTitle">Unterricht</h3>
+              <div class="head-fields">
+                <label for="metaDay">Unterrichtstag
+                  <select id="metaDay" aria-describedby="dayMissing"><option value="">Tag wählen</option></select>
+                  <span class="form-hint field-hint" id="dayMissing">Unterrichtstag fehlt.</span>
+                </label>
+                <label for="metaRoom">Unterrichtsraum
+                  <input id="metaRoom" type="text" placeholder="z. B. Musikraum 2" aria-describedby="roomMissing">
+                  <span class="form-hint field-hint" id="roomMissing">Unterrichtsraum fehlt.</span>
+                </label>
+              </div>
+              <details id="legacySchedule" class="legacy-schedule" hidden>
+                <summary>Mehrere oder ungeklärte Unterrichtstage</summary>
+                <div id="legacyDayList"></div>
+                <label for="conversionDay">Zieltag</label>
+                <select id="conversionDay"><option value="">Tag wählen</option></select>
+                <p class="form-hint">Der eingetragene Unterrichtsraum gilt anschließend für alle Gruppen.</p>
+                <button class="button btn-secondary" id="consolidateSchedule" type="button">Auf einen Unterrichtstag umstellen</button>
+              </details>
+              <details class="head-details" aria-labelledby="general-information-title">
+                <summary id="general-information-title">Weitere Plankopfdaten</summary>
                 <label for="planName">Planname</label>
-                <input id="planName" type="text" placeholder="z. B. Gitarrenunterricht Montag">
+                <input id="planName" type="text">
+                <label for="metaTitle">Titel</label>
+                <input id="metaTitle" type="text">
+                <label for="metaLocation">Ort / Einrichtung</label>
+                <input id="metaLocation" type="text">
+                <label for="metaTerm">Schuljahr / Halbjahr</label>
+                <input id="metaTerm" type="text">
+                <label for="metaTeacher">Lehrkraft</label>
+                <input id="metaTeacher" type="text">
+                <label for="metaContact">Kontakt</label>
+                <input id="metaContact" type="text">
+              </details>
+            </section>
+
+            <section class="schedule-groups" aria-labelledby="groups-title">
+              <div class="editor-heading">
+                <h3 id="groups-title">Gruppen</h3>
+                <button class="button btn-secondary" id="sortScheduleBtn" type="button">Nach Uhrzeit sortieren</button>
               </div>
-            </div>
-            <div class="button-row">
-              <button class="button btn-primary" id="newPlanBtn" type="button">Neuer Plan</button>
-              <button class="button btn-secondary" id="duplicatePlanBtn" type="button">Plan duplizieren</button>
-              <button class="button btn-danger" id="deletePlanBtn" type="button">Plan löschen</button>
-            </div>
-          </div></details>
-
-          <details class="editor-box full-width" aria-labelledby="general-information-title">
-            <summary><span class="editor-section-title" id="general-information-title">Allgemeine Informationen</span></summary>
-            <div class="editor-section-content">
-
-            <label for="metaTitle">Titel</label>
-            <input id="metaTitle" type="text" placeholder="z. B. Gitarrenunterricht">
-
-            <label for="metaTeacher">Lehrkraft</label>
-            <input id="metaTeacher" type="text" placeholder="Name der Lehrkraft">
-
-            <label for="metaLocation">Ort</label>
-            <input id="metaLocation" type="text" placeholder="z. B. Lernwerkstatt">
-
-            <label for="metaTerm">Schuljahr / Halbjahr</label>
-            <input id="metaTerm" type="text" placeholder="z. B. 2. Halbjahr 2025/2026">
-
-            <label for="minRows">Mindest-Zeilen pro Gruppe</label>
-            <input id="minRows" type="number" min="0" max="20" value="6">
-          </div></details>
-
-          <details class="editor-box full-width" aria-labelledby="appearance-title">
-            <summary><span class="editor-section-title" id="appearance-title">Gestaltung &amp; Ausgabeformat</span></summary>
-            <div class="editor-section-content">
-              <div class="appearance-control">
-                <div class="appearance-control-heading">
-                  <label for="colorIntensity">Farbintensität</label>
-                  <output id="colorIntensityValue" for="colorIntensity">100 %</output>
+              <details class="editor-box new-group" aria-labelledby="new-group-title">
+                <summary id="new-group-title">Neue Gruppe</summary>
+                <div class="editor-section-content">
+                  <label for="newGroupDay" id="newGroupDayLabel" hidden>Wochentag (Bestandsplan)
+                    <select id="newGroupDay"><option value="">Kein Wochentag</option></select>
+                  </label>
+                  <div class="time-pair">
+                    <label>Beginn <input id="newGroupStart" type="time"></label>
+                    <label>Ende <input id="newGroupEnd" type="time"></label>
+                  </div>
+                  <label for="newGroupTime">Bezeichnung (optional)</label>
+                  <input id="newGroupTime" type="text" maxlength="160" placeholder="z. B. Fortgeschrittene">
+                  <datalist id="weekdays"></datalist>
+                  <button class="button btn-primary" id="addGroupBtn" type="button">Gruppe hinzufügen</button>
                 </div>
-                <input id="colorIntensity" type="range" aria-describedby="colorIntensityHint">
-                <p id="colorIntensityHint" class="form-hint">Passt Sättigung und Helligkeit der Akzent- und Hintergrundfarben an.</p>
-              </div>
+              </details>
+              <div id="groupEditor" aria-label="Gruppeneditor"></div>
+            </section>
 
-              <label class="toggle-control" for="showOccupancy">
-                <input id="showOccupancy" type="checkbox">
-                <span>Zahl der Teilnehmenden in allen Gruppen anzeigen</span>
-              </label>
-
-              <div class="appearance-control">
-                <div class="appearance-control-heading">
-                  <label for="titleBoxPadding">Höhe der Titel-Farbbox</label>
-                  <output id="titleBoxPaddingValue" for="titleBoxPadding">20 px</output>
-                </div>
-                <input id="titleBoxPadding" type="range" aria-describedby="titleBoxPaddingHint">
-                <p id="titleBoxPaddingHint" class="form-hint">Steuert den vertikalen Innenabstand ober- und unterhalb des Dokumenttitels.</p>
+            <details class="editor-box quick-entry" aria-labelledby="new-student-title">
+              <summary id="new-student-title">Schnellerfassung</summary>
+              <div class="editor-section-content">
+                <fieldset class="editor-fieldset" id="studentForm" aria-describedby="studentFormHint">
+                  <legend class="visually-hidden">Teilnehmende hinzufügen</legend>
+                  <label for="groupSelect">Gruppe auswählen</label>
+                  <select id="groupSelect"></select>
+                  <label for="studentName">Name</label>
+                  <input id="studentName" type="text" placeholder="Name eingeben" maxlength="80">
+                  <label for="studentClass">Klasse</label>
+                  <input id="studentClass" type="text" placeholder="z. B. 2b" maxlength="160">
+                  <div class="button-row">
+                    <button class="button btn-success" id="addStudentBtn" type="button">Hinzufügen</button>
+                    <button class="button btn-secondary" id="bulkStudentsBtn" type="button">Mehrere einfügen</button>
+                  </div>
+                </fieldset>
+                <p id="studentFormHint" class="form-hint hidden">Lege zuerst eine Gruppe an.</p>
               </div>
-              <label for="outputFormat">Ausgabeformat</label>
+            </details>
+          </div>
+          <div id="backupNotice" class="notice-panel">
+            <p id="saveStatus" role="status">Alle Änderungen sind lokal gespeichert</p>
+            <p id="backupStatus"></p>
+            <p id="backupReminder" hidden>Eine JSON-Sicherung enthält alle bearbeitbaren Pläne.
+              <button id="dismissBackupReminder" class="button btn-secondary" type="button">Hinweis schließen</button>
+            </p>
+          </div>
+        </section>
+
+        <section class="preview-workspace" aria-labelledby="preview-title">
+          <h2 id="preview-title" class="visually-hidden no-print">Planvorschau</h2>
+          <div class="utility-actions no-print" role="group" aria-label="Vorschau und Ausgabe">
+            <label for="outputFormat">Ausgabe
               <select id="outputFormat" data-layout-field="output">
+                <option value="care">Betreuungsübersicht</option>
                 <option value="groups">Gruppenplan</option>
                 <option value="week">Wochenübersicht</option>
                 <option value="attendance">Anwesenheitsliste</option>
               </select>
-              <label for="orientation">Ausrichtung</label>
-              <select id="orientation" data-layout-field="orientation">
-                <option value="portrait">A4 Hochformat</option>
-                <option value="landscape">A4 Querformat</option>
-              </select>
-              <label for="attendanceColumns">Datumsspalten (Anwesenheitsliste)</label>
-              <input id="attendanceColumns" type="number" min="8" max="12" value="10" data-layout-field="attendanceColumns">
-              <label class="toggle-control"><input type="checkbox" data-layout-field="showNotes"> Notizspalte anzeigen</label>
-              <label class="toggle-control"><input type="checkbox" data-layout-field="showUpdatedAt" checked> Änderungsdatum anzeigen</label>
-              <label class="toggle-control"><input type="checkbox" data-layout-field="monochrome"> S/W-Druck</label>
+            </label>
+            <label class="toggle-control care-toggle"><input type="checkbox" data-layout-field="showCareInstructions"> Betreuungshinweise anzeigen</label>
+            <div class="toolbar-pages">
+              <label for="pageNav">Seite</label>
+              <select id="pageNav" aria-label="Seite wählen"></select>
+              <span id="pageCount"></span>
+            </div>
+            <details class="toolbar-menu view-menu" id="viewMenu">
+              <summary class="button btn-secondary">Ansicht</summary>
+              <div class="toolbar-menu-content view-options">
+                <div class="toolbar-zoom">
+                  <button class="button btn-secondary" id="zoomOut" type="button" aria-label="Verkleinern">−</button>
+                  <output id="zoomValue">100 %</output>
+                  <button class="button btn-secondary" id="zoomIn" type="button" aria-label="Vergrößern">+</button>
+                  <label class="visually-hidden" for="zoomSelect">Zoom</label>
+                  <select id="zoomSelect">
+                    <option value="fit">Breite anpassen</option><option value="0.75">75 %</option>
+                    <option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option>
+                  </select>
+                </div>
+                <label for="orientation">Ausrichtung
+                  <select id="orientation" data-layout-field="orientation">
+                    <option value="portrait">A4 Hochformat</option><option value="landscape">A4 Querformat</option>
+                  </select>
+                </label>
+                <div class="toolbar-view">
+                  <button class="button btn-secondary" id="proofBtn" type="button" aria-pressed="false">Genau so wird gedruckt</button>
+                  <button class="button btn-secondary" id="spreadBtn" type="button" aria-pressed="false">Doppelseite</button>
+                </div>
+                <label class="toggle-control"><input type="checkbox" data-layout-field="showNotes"> Notizspalte anzeigen</label>
+                <label class="toggle-control"><input type="checkbox" data-layout-field="showUpdatedAt" checked> Änderungsdatum anzeigen</label>
+                <label class="toggle-control"><input type="checkbox" data-layout-field="monochrome"> S/W-Druck</label>
+                <label class="toggle-control"><input id="darkMode" type="checkbox"> Dunkler Arbeitsplatz</label>
+                <details aria-labelledby="appearance-title">
+                  <summary id="appearance-title">Weitere Druckoptionen</summary>
+                  <label for="minRows">Mindest-Zeilen pro Gruppe</label>
+                  <input id="minRows" type="number" min="0" max="20" value="6">
+                  <label for="attendanceColumns">Datumsspalten (Anwesenheitsliste)</label>
+                  <input id="attendanceColumns" type="number" min="8" max="12" value="10" data-layout-field="attendanceColumns">
+                  <label for="colorIntensity">Farbintensität <output id="colorIntensityValue" for="colorIntensity">100 %</output></label>
+                  <input id="colorIntensity" type="range">
+                  <label class="toggle-control"><input id="showOccupancy" type="checkbox"> Zahl der Teilnehmenden anzeigen</label>
+                  <label for="titleBoxPadding">Höhe der Titel-Farbbox <output id="titleBoxPaddingValue" for="titleBoxPadding">20 px</output></label>
+                  <input id="titleBoxPadding" type="range">
+                </details>
+                <button class="button btn-secondary" id="shortcutHelp" type="button">Tastenkürzel</button>
+              </div>
+            </details>
+          </div>
+          <div id="pages" class="preview-region" tabindex="0" aria-label="Planseiten"></div>
+        </section>
+
+        <aside class="overview-panel no-print">
+          <details id="overviewPanel">
+            <summary>Übersicht &amp; Prüfung</summary>
+            <div class="overview-content">
+              <div class="overview-metrics" id="overviewMetrics"></div>
+              <h3>Belegung</h3>
+              <div class="overview-occupancy" id="overviewOccupancy"></div>
+              <h3>Hinweise</h3>
+              <div class="overview-warnings" id="overviewWarnings"></div>
+              <p id="overviewBackupStatus"></p>
+              <button class="button btn-primary" id="overviewBackupBtn" type="button">Jetzt sichern</button>
             </div>
           </details>
-
-        </div>
-
-        <input id="importFile" type="file" accept="application/json,.json" hidden aria-hidden="true">
-
-        <details class="danger-zone" aria-label="Gefährliche Aktionen">
-          <summary><span class="danger-zone-label"><span aria-hidden="true">⚠</span> Gefährliche Aktionen</span></summary>
-          <div class="button-row danger-actions">
-            <button class="button btn-danger" id="clearPlanBtn" type="button">Plan vollständig leeren</button>
-            <button class="button btn-danger" id="resetBtn" type="button">Plan auf Standardwerte zurücksetzen</button>
-          </div>
-        </details>
-
-        <div id="backupNotice" class="notice-panel">
-          <p id="backupStatus"></p>
-          <p id="backupReminder" hidden>Du hast mehrere Änderungen vorgenommen. Sichere deine Pläne regelmäßig.
-            <button id="dismissBackupReminder" class="button btn-secondary" type="button">Hinweis schließen</button>
-          </p>
-        </div>
-
-        <p class="small-note">
-          Änderungen werden automatisch lokal in diesem Browser gespeichert und sind nur auf diesem Gerät verfügbar.<br>
-          <strong>Exportieren</strong> sichert alle bearbeitbaren Pläne als JSON-Datei. <strong>Drucken / PDF</strong> erzeugt das sichtbare Dokument.<br>
-          Die Daten werden nicht an einen Server übertragen. Die JSON-Sicherung enthält die eingetragenen Namen.<br>
-          Gruppenzeiten, Wochentage, Namen und Klassen sind direkt im Plan per Klick bearbeitbar. Rückgängig: Strg+Z.
-        </p>
-      </section>
-
-      <section class="preview-workspace" aria-labelledby="preview-title">
-      <h2 id="preview-title" class="visually-hidden no-print">Planvorschau</h2>
-      <div id="pages" class="preview-region" tabindex="0" aria-label="Planseiten"></div>
-      </section>
-      <aside class="overview-panel no-print">
-        <details id="overviewPanel">
-          <summary>Übersicht</summary>
-          <div class="overview-content">
-            <div class="overview-metrics" id="overviewMetrics"></div>
-            <h3>Belegung</h3>
-            <div class="overview-occupancy" id="overviewOccupancy"></div>
-            <h3>Hinweise</h3>
-            <div class="overview-warnings" id="overviewWarnings"></div>
-            <p id="overviewBackupStatus"></p>
-            <button class="button btn-primary" id="overviewBackupBtn" type="button">Jetzt sichern</button>
-          </div>
-        </details>
-      </aside>
+        </aside>
       </div>
+      <input id="importFile" type="file" accept="application/json,.json" hidden aria-hidden="true">
     </main>
 
     <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message" tabindex="-1">

@@ -1,11 +1,12 @@
-import { APPEARANCE_LAYOUT_SCALES, DATA_LIMITS } from "../config.js";
+import { APPEARANCE_LAYOUT_SCALES, DATA_LIMITS, WEEKDAYS } from "../config.js";
 import {
   dispatch,
   getActivePlan,
   getActivePlanId,
   getMinRows
 } from "../state.js";
-import { bindDebouncedTextInput } from "../ui/text-edit.js";
+import { bindDebouncedTextInput, flushPendingTextEdits } from "../ui/text-edit.js";
+import { showModal } from "../ui/feedback.js";
 
 function updateRangeOutput(outputId, value, suffix) {
   const output = document.getElementById(outputId);
@@ -64,6 +65,7 @@ function bindAppearanceToggle() {
 
 function bindPlanTextField(elementId, field, maxLength, selector) {
   const element = document.getElementById(elementId);
+  if (!element) return () => {};
   element.maxLength = maxLength;
   return bindDebouncedTextInput(element, () => ({
     key: "plan:" + getActivePlanId() + ":" + field,
@@ -79,11 +81,12 @@ export function initialiseEditor() {
   const cleanups = [];
   const planSelect = document.getElementById("planSelect");
   const onPlanChange = (event) => {
-    const result = dispatch({
+    const planId = event.target.value;
+    const result = flushPendingTextEdits().ok && dispatch({
       type: "plan/select",
-      payload: { planId: event.target.value }
+      payload: { planId }
     });
-    if (!result.ok) {
+    if (!result?.ok) {
       event.target.value = getActivePlanId();
     }
   };
@@ -120,6 +123,42 @@ export function initialiseEditor() {
     DATA_LIMITS.metadataLength,
     (plan) => plan.meta.term
   ));
+  for (const [id, field] of [["metaRoom", "room"], ["metaContact", "contact"]]) {
+    cleanups.push(bindPlanTextField(id, field, DATA_LIMITS.metadataLength, (plan) => plan.meta[field]));
+  }
+
+  const day = document.getElementById("metaDay");
+  const targetDay = document.getElementById("conversionDay");
+  const consolidate = document.getElementById("consolidateSchedule");
+  if (day && targetDay && consolidate) {
+    for (const select of [day, targetDay]) {
+      WEEKDAYS.forEach((value) => select.add(new window.Option(value)));
+      cleanups.push(() => { select.length = 1; });
+    }
+    const changeDay = () => {
+      const result = dispatch({ type: "meta/set", payload: { field: "day", value: day.value } });
+      if (!result.ok) day.value = getActivePlan().meta.day;
+    };
+    const convert = () => {
+      if (!flushPendingTextEdits().ok) return;
+      const plan = getActivePlan();
+      const payload = { day: targetDay.value, room: plan.meta.room };
+      if (!payload.day || !payload.room) {
+        (payload.day ? document.getElementById("metaRoom") : targetDay).focus();
+        return;
+      }
+      showModal({
+        title: "Unterrichtstag umstellen",
+        message: plan.groups.length + " Gruppe(n) erhalten " + payload.day + " · " + payload.room + ".",
+        type: "confirm",
+        confirmLabel: "Umstellen",
+        onConfirm: () => dispatch({ type: "plan/consolidateSchedule", payload })
+      });
+    };
+    day.addEventListener("change", changeDay);
+    consolidate.addEventListener("click", convert);
+    cleanups.push(() => day.removeEventListener("change", changeDay), () => consolidate.removeEventListener("click", convert));
+  }
 
   const minRows = document.getElementById("minRows");
   cleanups.push(bindDebouncedTextInput(minRows, () => ({

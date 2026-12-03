@@ -1,12 +1,14 @@
 import { getActivePlan } from "../state.js";
+import { effectiveGroupDay } from "../normalization.js";
 import { exportAllPlans } from "./data-transfer.js";
 import { measurePrintOverflow } from "./lifecycle.js";
 
 function jumpToGroup(id) {
-  const groups = document.querySelectorAll('.timeslot[data-segment-part="1"]');
+  const groups = document.querySelectorAll(".editor-group");
   const group = [...groups].find((element) => element.dataset.groupId === id);
   if (!group) return;
-  document.getElementById("previewViewBtn")?.click();
+  document.getElementById("editViewBtn")?.click();
+  group.open = true;
   group.focus({ preventScroll: true });
   group.scrollIntoView({ block: "center", inline: "nearest" });
 }
@@ -74,7 +76,7 @@ export function initialiseOverview(pages) {
 
   const render = () => {
     const plan = getActivePlan();
-    const groups = plan.groups;
+    const groups = plan.groups.map((group) => ({ ...group, day: effectiveGroupDay(plan, group) }));
     const total = groups.reduce((sum, group) => sum + group.students.length, 0);
     const metric = (count, label) => {
       const item = document.createElement("div");
@@ -85,17 +87,12 @@ export function initialiseOverview(pages) {
     };
     metrics.replaceChildren(metric(groups.length, "Gruppen"), metric(total, "Teilnehmende"));
     occupancy.replaceChildren(...groups.map((group) => {
-      const max = Math.max(group.students.length, plan.layout.minRows);
       const label = [group.day, group.time].filter(Boolean).join(" · ");
-      const ratio = group.students.length + " / " + max;
-      const button = linkToGroup(label, group.id, ratio + " Plätze");
+      const count = group.students.length + (group.students.length === 1 ? " Kind" : " Kinder");
+      const button = linkToGroup(label, group.id, count);
       const value = document.createElement("strong");
-      value.textContent = ratio;
-      const bar = document.createElement("progress");
-      bar.max = Math.max(1, max);
-      bar.value = group.students.length;
-      bar.setAttribute("aria-hidden", "true");
-      button.append(value, bar);
+      value.textContent = count;
+      button.append(value);
       return button;
     }));
     const { overlaps, duplicates } = analyseSchedule(groups);
@@ -106,7 +103,7 @@ export function initialiseOverview(pages) {
     pending = window.setTimeout(() => {
       pending = null;
       if (!panel.open || !pages.clientWidth) return;
-      if (total > 1000 || plan.layout.output !== "groups" || plan.layout.orientation !== "portrait") {
+      if (total > 1000) {
         warnings.append(warning("Druckprüfung beim Drucken", [], "info"));
         return;
       }

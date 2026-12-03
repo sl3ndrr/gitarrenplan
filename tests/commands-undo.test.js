@@ -89,6 +89,7 @@ const undoableCommands = [
   ["Plan duplizieren", { type: "plan/duplicate", payload: { planId: "plan-1" } }],
   ["Plan löschen", { type: "plan/delete", payload: { planId: "plan-1" } }],
   ["Plan leeren", { type: "plan/clear", payload: { planId: "plan-1" } }],
+  ["Unterrichtstag umstellen", { type: "plan/consolidateSchedule", payload: { day: "Freitag", room: "Raum Violett" } }],
   ["Plan zurücksetzen", { type: "plan/reset", payload: { planId: "plan-1" } }],
   ["Planname", { type: "plan/nameSet", payload: { name: "Neuer Name" } }],
   ["Metadaten", { type: "meta/set", payload: { field: "title", value: "Neu" } }],
@@ -125,6 +126,22 @@ beforeEach(() => {
 });
 
 describe("Command-Undo", () => {
+  it("weist ein Ende vor dem Beginn zurück und speichert eine Verschiebung als Zeitpaar", () => {
+    const groupId = "group-1";
+    dispatch({ type: "group/update", payload: { groupId, field: "time", value: "14:00–14:30" } });
+    const before = getState();
+    const persistedBefore = storage.values.get(STORAGE_KEYS.state);
+    expect(dispatch({ type: "group/update", payload: { groupId, field: "end", value: "13:00" } }).ok).toBe(false);
+    expect(getState()).toEqual(before);
+    expect(storage.values.get(STORAGE_KEYS.state)).toBe(persistedBefore);
+    expect(dispatch({
+      type: "group/update", payload: { groupId, field: "interval", value: { start: "12:30", end: "13:00" } }
+    }).ok).toBe(true);
+    expect(getActivePlan().groups[0]).toMatchObject({ start: "12:30", end: "13:00" });
+    undo();
+    expect(getActivePlan().groups[0]).toMatchObject({ start: "14:00", end: "14:30" });
+  });
+
   it("deckt jeden fachlichen Mutation-Command ab", () => {
     expect(new Set(undoableCommands.map(([, command]) => command.type)))
       .toEqual(new Set(Object.keys(COMMAND_HANDLERS)));

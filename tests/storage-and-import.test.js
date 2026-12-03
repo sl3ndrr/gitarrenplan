@@ -118,7 +118,9 @@ describe("Migration", () => {
 
     expect(state.version).toBe(APP_STATE_VERSION);
     expect(state.plans[0].meta.title).toBe("Legacy");
-    expect(state.plans[0].groups[0]).toMatchObject({ day: "Freitag", time: "14:00" });
+    expect(state.plans[0].meta).toMatchObject({ day: "Freitag", room: "" });
+    expect(state.plans[0].groups[0]).not.toHaveProperty("day");
+    expect(state.plans[0].groups[0].time).toBe("14:00");
     expect(state.plans[0].groups[0].id).toEqual(expect.any(String));
     expect(state.plans[0].groups[0].students[0].id).toEqual(expect.any(String));
     expect(localStorage.getItem(STORAGE_KEYS.legacyMetaV1)).toBeNull();

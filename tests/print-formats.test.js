@@ -1,15 +1,16 @@
 import { expect, it } from "vitest";
-import { normalizePlan } from "../js/normalization.js";
+import { effectiveGroupDay, normalizePlan } from "../js/normalization.js";
 import { paginateGroups } from "../js/pagination.js";
 import { paginateAttendance, paginateWeek } from "../js/print-formats.js";
 
-const groups = normalizePlan({
+const plan = normalizePlan({
   groups: Array.from({ length: 12 }, (_, i) => ({
     id: "g" + i, day: i === 0 ? "Sa" : i === 11 ? "Sondertag" : "Mo",
     time: "15:30 – 16:00 Uhr",
     students: Array.from({ length: 40 }, (_, j) => ({ name: "Person " + j }))
   }))
-}).groups;
+});
+const groups = plan.groups.map((group) => ({ ...group, day: effectiveGroupDay(plan, group) }));
 
 it("erfasst in der Wochenübersicht alle Gruppen, auch bei gleicher Zeit und freien Tagen", () => {
   const result = paginateWeek(groups, "landscape");

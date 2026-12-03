@@ -47,30 +47,21 @@ test("Ausgangsrevision belegt die beiden CSS-Bugs mit Screenshots", async ({ pag
   await slot.locator(".remove-group-button").screenshot({ path: EVIDENCE + "/02-vorher-entfernen.png" });
 });
 
-test("alle print-only-Komponenten bleiben verborgen; Icon und Label haben Abstand", async ({ page }) => {
+test("Papier und Gruppenaktionen liegen in getrennten Bereichen", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1000 });
   await seedState(page, evidenceState());
   await page.goto("/");
-  await page.locator(".print-only").evaluateAll((elements) => elements.forEach((element) => {
-    element.style.display = "flex";
-  }));
-  expect(await page.locator(".print-only").evaluateAll((elements) => (
-    elements.every((element) => getComputedStyle(element).display === "none")
-  ))).toBe(true);
-  const slot = page.locator(".timeslot").first();
+  await expect(page.locator("#pages input, #pages .action-menu")).toHaveCount(0);
+  const slot = page.locator(".editor-group").first();
   await slot.screenshot({ path: EVIDENCE + "/03-nachher-badges.png" });
-  await slot.locator(".timeslot-header summary").click();
+  const summary = slot.locator(".group-tools .action-menu summary");
+  await summary.click();
   const remove = slot.getByRole("button", { name: "Gruppe entfernen", exact: true });
-  const gap = await remove.evaluate((button) => {
-    const [icon, label] = button.children;
-    return label.getBoundingClientRect().left - icon.getBoundingClientRect().right;
-  });
-  expect(gap).toBeGreaterThanOrEqual(4);
-  expect(gap).toBeLessThanOrEqual(6.5);
+  await expect(remove).toBeVisible();
   await remove.screenshot({ path: EVIDENCE + "/04-nachher-entfernen.png" });
   await remove.press("Escape");
-  await expect(slot.locator(".timeslot-header summary")).toBeFocused();
-  await expect(slot.locator(".timeslot-header details")).not.toHaveAttribute("open", "");
+  await expect(summary).toBeFocused();
+  await expect(slot.locator(".group-tools .action-menu")).not.toHaveAttribute("open", "");
 });
 
 for (const width of [320, 375, 768, 900, 1024, 1180, 1280, 1440]) {
@@ -78,6 +69,7 @@ for (const width of [320, 375, 768, 900, 1024, 1180, 1280, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await seedState(page, evidenceState());
     await page.goto("/");
+    if (width < 1050) await page.locator("#previewViewBtn").click();
     await expect.poll(() => page.locator(".page-frame").first().getAttribute("style")).toContain("height");
     const layout = await page.evaluate(() => {
       const editor = document.querySelector(".editor-panel").getBoundingClientRect();
@@ -91,12 +83,13 @@ for (const width of [320, 375, 768, 900, 1024, 1180, 1280, 1440]) {
       };
     });
     expect(layout.scroll).toBeLessThanOrEqual(layout.client + 1);
-    expect(width >= 1180 ? layout.sideBySide : layout.editorHidden).toBe(true);
+    expect(width >= 1050 ? layout.sideBySide : layout.editorHidden).toBe(true);
     if (width > 900) expect(layout.paperWidth).toBeCloseTo(210 * 96 / 25.4, 0);
     if (width === 1180) expect(layout.scale).toBeGreaterThan(0.75);
 
-    const slot = page.locator(".timeslot").first();
-    for (const summary of [slot.locator(".timeslot-header summary"), slot.locator(".student-actions summary").first()]) {
+    if (width < 1050) await page.locator("#editViewBtn").click();
+    const slot = page.locator(".editor-group").first();
+    for (const summary of [slot.locator(".group-tools .action-menu summary"), slot.locator(".editor-student .action-menu summary").first()]) {
       await summary.click();
       const smallTargets = await page.locator("button, summary").evaluateAll((elements) => elements.flatMap((element) => {
         if (!element.checkVisibility()) return [];
@@ -159,11 +152,11 @@ test("Druck aus skalierter Vorschau bleibt A4 mit gemeinsamen Tagesköpfen", asy
 test("Menüaktionen bleiben ausführbar und Strg+Z stellt die Reihenfolge wieder her", async ({ page }) => {
   await seedState(page, evidenceState());
   await page.goto("/");
-  const summary = page.locator('.timeslot[data-group-id="group-1"] .timeslot-header summary');
+  const summary = page.locator('.editor-group[data-group-id="group-1"] .group-tools .action-menu summary');
   await summary.click();
   await page.getByRole("button", { name: "Gruppe nach unten verschieben", exact: true }).click();
   await expect(page.locator(".timeslot").first()).toHaveAttribute("data-group-id", "group-2");
-  await expect(page.locator('.timeslot[data-group-id="group-1"] .timeslot-header summary')).toBeFocused();
+  await expect(summary).toBeFocused();
   await page.keyboard.press("Control+z");
   await expect(page.locator(".timeslot").first()).toHaveAttribute("data-group-id", "group-1");
 });

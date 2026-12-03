@@ -32,7 +32,7 @@ for (const width of [320, 375, 768, 1024]) {
 
 test("Dialog bleibt per Tastatur geschlossen fokussierbar und gibt Fokus zurück", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[aria-labelledby="plan-management-title"] > summary').click();
+  await page.locator('#planMenu > summary').click();
   const newPlan = page.getByRole("button", { name: "Neuer Plan" });
   await newPlan.focus();
   await newPlan.press("Enter");
@@ -74,7 +74,7 @@ test("Inline-Bearbeitung lässt sich mit Escape verwerfen und mit Enter bestäti
   await restoredInput.focus();
   await restoredInput.fill("Bestätigter Name");
   await restoredInput.press("Enter");
-  await expect(page.locator('.student-name .print-only').first()).toHaveText("Bestätigter Name");
+  await expect(page.locator('.student-name').first()).toHaveText("Bestätigter Name");
 });
 
 test("Empty State führt zur Gruppenerstellung und sperrt den Erfassung von Teilnehmenden", async ({ page }) => {
@@ -96,6 +96,7 @@ test("reduzierte Bewegung deaktiviert Animationen und Transformationen", async (
   await seedState(page, createState(1));
   await page.goto("/");
 
+  await page.locator(".new-group > summary").click();
   await page.locator("#newGroupTime").fill("18:00 Uhr");
   await page.getByRole("button", { name: "Gruppe hinzufügen" }).click();
   const toast = page.locator(".toast").last();
@@ -127,7 +128,7 @@ test("Druckansicht behält das zweispaltige A4-Raster für bis zu vier Gruppen",
       columns: getComputedStyle(slots).gridTemplateColumns.split(" ").filter(Boolean).length,
       grid: pageElement.dataset.grid,
       editorDisplay: getComputedStyle(document.querySelector(".editor-panel")).display,
-      inputDisplay: getComputedStyle(inlineInput).display
+      inputVisible: inlineInput.checkVisibility()
     };
   });
 
@@ -137,7 +138,7 @@ test("Druckansicht behält das zweispaltige A4-Raster für bis zu vier Gruppen",
   expect(layout.columns).toBe(2);
   expect(layout.grid).toBe("2x2");
   expect(layout.editorDisplay).toBe("none");
-  expect(layout.inputDisplay).toBe("none");
+  expect(layout.inputVisible).toBe(false);
 });
 
 test("Empty State wird nicht gedruckt", async ({ page }) => {

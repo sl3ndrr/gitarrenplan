@@ -1,6 +1,7 @@
 import {
   APP_STATE_VERSION,
   APPEARANCE_LIMITS,
+  CARE_RULES,
   DATA_LIMITS,
   DEFAULT_APPEARANCE,
   DEFAULT_META,
@@ -109,7 +110,8 @@ function normalizeStudent(student, usedStudentIds) {
     className: normalizeSingleLineText(source.className, {
       fallback: "",
       maxLength: DATA_LIMITS.metadataLength
-    })
+    }),
+    ...normalizeCare(source)
   };
 }
 
@@ -138,6 +140,21 @@ export function normalizeWeekday(value) {
 
 export function normalizeClock(value) {
   return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : "";
+}
+
+export function normalizeCareRule(rule) {
+  return typeof rule === "string" && Object.hasOwn(CARE_RULES, rule) ? rule : "";
+}
+
+function normalizeCare(source) {
+  return {
+    careRule: normalizeCareRule(source.careRule),
+    careNote: normalizeSingleLineText(source.careNote)
+  };
+}
+
+export function effectiveGroupDay(plan, group) {
+  return plan.meta.scheduleMode === "legacy" ? normalizeWeekday(group.day) : plan.meta.day;
 }
 
 export function normalizeGroupTime(source) {
@@ -178,6 +195,7 @@ function normalizeGroup(group, context) {
     id: uniqueId(source.id, groupIds, createGroupId),
     day: normalizeWeekday(source.day),
     ...normalizeGroupTime(source),
+    ...normalizeCare(source),
     students: normalizedStudents
   };
 }
@@ -203,7 +221,11 @@ function normalizeMeta(meta) {
     term: normalizeSingleLineText(source.term, {
       fallback: DEFAULT_META.term,
       maxLength: DATA_LIMITS.metadataLength
-    })
+    }),
+    contact: normalizeSingleLineText(source.contact),
+    day: WEEKDAYS.includes(normalizeWeekday(source.day)) ? normalizeWeekday(source.day) : "",
+    room: normalizeSingleLineText(source.room),
+    scheduleMode: source.scheduleMode === "legacy" ? "legacy" : "single"
   };
 }
 
@@ -254,17 +276,36 @@ function normalizePlanWithContext(plan, context, regeneratePlanId = false, legac
     );
   }
 
+  const meta = normalizeMeta(source.meta);
+  const normalizedDays = groups.map((group) => normalizeWeekday(group?.day));
+  if (source.meta?.scheduleMode === undefined && normalizedDays.some(Boolean)) {
+    const first = normalizedDays[0];
+    if (WEEKDAYS.includes(first) && normalizedDays.every((day) => day === first)) {
+      meta.day ||= first;
+    } else {
+      meta.scheduleMode = "legacy";
+    }
+  }
+  if (meta.scheduleMode === "legacy") meta.day = "";
+
+  const normalizedGroups = recoverEntries(groups, (group) => {
+    const result = normalizeGroup(group, context);
+    if (meta.scheduleMode === "legacy") result.day = normalizeSingleLineText(group.day);
+    else delete result.day;
+    return result;
+  }, context.discarded, "groups");
+
   return {
     id: uniqueId(regeneratePlanId ? "" : source.id, context.planIds, createPlanId),
     name: normalizeSingleLineText(source.name, {
       fallback: "Gitarrenunterricht",
       maxLength: DATA_LIMITS.planNameLength
     }),
-    meta: normalizeMeta(source.meta),
+    meta,
     appearance: normalizeAppearance(source.appearance),
     layout: normalizeLayout(source.layout, legacyMinRows),
     updatedAt: normalizeUpdatedAt(source.updatedAt, context.updatedAt ?? null),
-    groups: recoverEntries(groups, (group) => normalizeGroup(group, context), context.discarded, "groups")
+    groups: normalizedGroups
   };
 }
 
@@ -321,6 +362,7 @@ export function createDefaultPlan(name = "Gitarrenunterricht") {
     meta: DEFAULT_META,
     updatedAt: new Date().toISOString(),
     appearance: DEFAULT_APPEARANCE,
+    layout: DEFAULT_LAYOUT,
     groups: []
   });
 }
@@ -340,9 +382,10 @@ export function normalizeLayout(layout, legacyMinRows) {
   return {
     minRows: normalizeMinRows(source.minRows ?? legacyMinRows),
     orientation: source.orientation === "landscape" ? "landscape" : DEFAULT_LAYOUT.orientation,
-    output: ["week", "attendance"].includes(source.output) ? source.output : DEFAULT_LAYOUT.output,
+    output: ["care", "week", "attendance"].includes(source.output) ? source.output : "groups",
     attendanceColumns: Number.isFinite(columns) ? Math.max(8, Math.min(12, columns)) : DEFAULT_LAYOUT.attendanceColumns,
     showNotes: source.showNotes === true,
+    showCareInstructions: source.showCareInstructions !== false,
     showUpdatedAt: source.showUpdatedAt !== false,
     monochrome: source.monochrome === true
   };
@@ -359,7 +402,7 @@ function normalizeUpdatedAt(value, fallback) {
 export function normalizeAppState(value, { now = new Date().toISOString(), discarded } = {}) {
   const source = requirePlainObject(value, "Der App-Zustand");
 
-  if (![3, APP_STATE_VERSION].includes(source.version)) {
+  if (![3, 4, APP_STATE_VERSION].includes(source.version)) {
     throw new DataValidationError("Unbekannte App-State-Version.");
   }
 
@@ -408,6 +451,13 @@ function validateExportVersion(envelope) {
 }
 
 export function normalizeImportPayload(value) {
+  const containsDraftGroups = (plan) => Array.isArray(plan?.groups)
+    && plan.groups.some((group) => group && Object.hasOwn(group, "members"));
+  if (value?.app === "Gitarrenplan" || containsDraftGroups(value) || containsDraftGroups(value?.plan)
+    || (Array.isArray(value) && value.some(containsDraftGroups))
+    || (Array.isArray(value?.plans) && value.plans.some(containsDraftGroups))) {
+    throw new DataValidationError("Die eigenständige HTML-Vorlage verwendet ein anderes Datenformat. Importiere eine JSON-Sicherung aus dieser Gitarrenplan-App.");
+  }
   if (Array.isArray(value)) {
     return {
       kind: "all",

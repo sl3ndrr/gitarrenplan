@@ -156,7 +156,9 @@ describe("native Inline-Bearbeitung", () => {
       'input[data-inline-type="student"][data-student-id="student-1"][data-field="name"]'
     );
     expect(input.dataset.inlineKey).toBe("student:student-1:name");
-    expect(input.closest("td").querySelector(".print-only").textContent).toBe("Ada");
+    expect(input.closest("#groupEditor")).not.toBeNull();
+    expect(document.querySelector("#pages .student-name").textContent).toBe("Ada");
+    expect(document.querySelector("#pages input")).toBeNull();
   });
 
   it("entfernt beim focusout keinen gerade angeklickten Aktionsbutton", () => {

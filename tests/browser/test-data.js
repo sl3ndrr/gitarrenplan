@@ -72,6 +72,67 @@ export function createFortyStudentState() {
   return state;
 }
 
+const careNames = [
+  "Liv Abendroth", "Nils Birk", "Jara Holst", "Timon Wiese", "Ronja Kern", "Jette Kiesel", "Loris Wend",
+  "Svea Hain", "Keno Sommerfeld", "Tilda Bergau", "Fiete Lenz", "Isa Klett", "Miko Seidel", "Juno Hartig",
+  "Tessa Ried", "Ari Wendt", "Linn Rehberg", "Finnja Mertens", "Matti Funk", "Lene Ahrens", "Lio Wolfert"
+];
+
+export function createCareState({ showCareInstructions = true, count = 7, orientation = "portrait" } = {}) {
+  const state = createState(0);
+  state.version = 5;
+  const plan = state.plans[0];
+  plan.name = "Gitarrenunterricht Freitag";
+  plan.meta = {
+    title: "Gitarrenunterricht", teacher: "Alex Fink", contact: "musik@example.invalid",
+    location: "Schule am Silberbach", term: "Schuljahr 2026/27",
+    scheduleMode: "single", day: "Freitag", room: "Klangraum 4"
+  };
+  plan.layout = { output: "care", minRows: 12, showCareInstructions, orientation };
+  const windows = [
+    ["13:10", "13:40"], ["13:45", "14:20"], ["14:25", "14:55"], ["15:00", "15:30"],
+    ["15:35", "16:05"], ["16:10", "16:40"], ["16:45", "17:15"]
+  ];
+  const rules = ["pickup", "send", "independent", "send", "", "pickup", "independent"];
+  const exceptions = {
+    4: { careRule: "independent" },
+    9: { careNote: "Danach Abholung" },
+    17: { careNote: "Am Seiteneingang warten" }
+  };
+  let nameIndex = 0;
+  plan.groups = [3, 4, 3, 3, 3, 3, 2].slice(0, count).map((quantity, i) => ({
+    id: "care-group-" + i, label: "Gruppe " + "ABCDEFG"[i], start: windows[i][0], end: windows[i][1],
+    careRule: rules[i], careNote: i === 3 ? "Treffpunkt am Hof" : "",
+    students: Array.from({ length: quantity }, (_, j) => {
+      const index = nameIndex++;
+      return createStudent(i, j, {
+        name: careNames[index], className: (2 + (index % 3)) + "ab"[index % 2],
+        ...exceptions[index]
+      });
+    })
+  }));
+  return state;
+}
+
+export function createCareLongState(orientation) {
+  const state = createCareState({ orientation, count: 1 });
+  const plan = state.plans[0];
+  plan.layout.showUpdatedAt = false;
+  plan.layout.showNotes = true;
+  plan.meta.contact = "";
+  const group = plan.groups[0];
+  group.students = Array.from({ length: 40 }, (_, i) => {
+    const number = String(i + 1).padStart(2, "0");
+    return createStudent(0, i, {
+      name: "Fenja-Malin Westerfeld-Rosenbach " + number, className: (2 + (i % 3)) + "a",
+      ...(i % 4 === 0 ? {
+        careRule: "send", careNote: "Nach dem Unterricht mit dem Instrumentenkoffer vor der Bücherei auf die Abholung warten."
+      } : {})
+    });
+  });
+  return state;
+}
+
 export async function seedState(page, state) {
   await page.addInitScript(({ key, value }) => {
     localStorage.setItem(key, JSON.stringify(value));

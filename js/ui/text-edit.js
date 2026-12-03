@@ -24,6 +24,8 @@ function createSession(element, config) {
     latest: element.value,
     getValue: config.getValue,
     createCommand: config.createCommand,
+    keepInvalid: config.keepInvalid,
+    onResult: config.onResult,
     timer: null
   };
   sessions.set(session.key, session);
@@ -61,9 +63,10 @@ function commitSession(session, finalize) {
     finalize,
     silent: !finalize
   });
+  session.onResult?.(result);
 
   if (!result.ok) {
-    if (result.error?.code === "STATE_CONFLICT") {
+    if (result.error?.code === "STATE_CONFLICT" || session.keepInvalid) {
       markLocalEditPending(session.key, true);
       return result;
     }
@@ -93,7 +96,7 @@ export function queueTextEdit(element, config) {
   session.latest = element.value;
   markLocalEditPending(session.key, true);
   clearSessionTimer(session);
-  session.timer = globalThis.setTimeout(() => {
+  if (!config.manual) session.timer = globalThis.setTimeout(() => {
     session.timer = null;
     commitSession(session, false);
   }, TEXT_INPUT_DEBOUNCE_MS);
@@ -134,6 +137,14 @@ export function cancelTextEdit(element, config) {
 
 export function hasTextEditSession(key) {
   return sessions.has(key);
+}
+
+export function restoreTextEditElement(element, key, onResult) {
+  const session = sessions.get(key);
+  if (!session) return;
+  session.element = element;
+  session.onResult = onResult ?? session.onResult;
+  element.value = session.latest;
 }
 
 export function flushPendingTextEdits() {

@@ -13,8 +13,7 @@ export function parseBulkStudents(text) {
   });
 }
 
-export function openBulkEntry() {
-  const groupId = document.getElementById("groupSelect").value;
+export function openBulkEntry(groupId = document.getElementById("groupSelect").value) {
   const group = getActivePlan().groups.find((item) => item.id === groupId);
   if (!group) return;
   const total = getPlans().flatMap((plan) => plan.groups)

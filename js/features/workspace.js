@@ -88,9 +88,10 @@ export function initialiseWorkspace() {
 
   function resize() {
     if (!frames.length || !pages.clientWidth) return;
-    const fluid = window.innerWidth <= 900 && !proof && zoom === "fit";
-    pages.classList.toggle("fluid-page", fluid);
     const paper = frames[0].firstElementChild;
+    const fluid = window.innerWidth <= 900 && !proof && zoom === "fit"
+      && ["2x2", "2x3"].includes(paper.dataset.grid) && !paper.classList.contains("landscape-page");
+    pages.classList.toggle("fluid-page", fluid);
     const available = Math.max(1, pages.clientWidth - 2 * PAGE_GAP);
     const width = fluid ? available : paper.offsetWidth;
     if (!width) return;
@@ -185,7 +186,6 @@ export function initialiseWorkspace() {
   listen(get("shortcutHelp"), "click", help);
   listen(get("proofBtn"), "click", () => {
     proof = !proof;
-    stylesheet.media = proof ? "all" : "print";
     shell.classList.toggle("print-proof", proof);
     get("proofBtn").setAttribute("aria-pressed", String(proof));
     setPrintPresentation("proof", proof);
@@ -204,6 +204,16 @@ export function initialiseWorkspace() {
   });
   listen(get("zoomOut"), "click", () => changeZoom(-1));
   listen(get("zoomIn"), "click", () => changeZoom(1));
+  const darkMode = get("darkMode");
+  const updateTheme = () => {
+    shell.dataset.theme = darkMode.checked ? "dark" : "light";
+    safeSetItem(VIEW_KEY + "_theme", shell.dataset.theme);
+  };
+  if (darkMode) {
+    darkMode.checked = safeGetItem(VIEW_KEY + "_theme") === "dark";
+    updateTheme();
+    listen(darkMode, "change", updateTheme);
+  }
   listen(navigation, "change", () => {
     navigationUntil = Date.now() + 600;
     updateNavigator(Number(navigation.value) - 1);
@@ -216,13 +226,16 @@ export function initialiseWorkspace() {
     changeZoom(event.deltaY < 0 ? 1 : -1);
   }, { passive: false });
   listen(document, "keydown", (event) => {
-    if (inputFocused(event) || event.altKey || shell.hasAttribute("inert") || event.defaultPrevented) return;
+    if (event.altKey || shell.hasAttribute("inert") || event.defaultPrevented) return;
     const modified = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
     if (modified && key === "p") {
       event.preventDefault();
       printPlan();
-    } else if (modified && pages.contains(event.target) && ["+", "=", "-"].includes(key)) {
+      return;
+    }
+    if (inputFocused(event)) return;
+    if (modified && pages.contains(event.target) && ["+", "=", "-"].includes(key)) {
       event.preventDefault();
       changeZoom(key === "-" ? -1 : 1);
     } else if (!modified && key === "n") {
@@ -236,7 +249,7 @@ export function initialiseWorkspace() {
       help();
     }
   });
-  switchView("preview");
+  switchView("edit");
   refresh();
 
   return () => {

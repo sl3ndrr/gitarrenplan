@@ -11,14 +11,14 @@ export function initialiseDragDrop(pages) {
   };
   const findTarget = (event) => {
     if (!dragged) return null;
-    const slot = event.target.closest?.(".timeslot");
+    const slot = event.target.closest?.(".editor-group");
     if (!slot || (dragged.kind === "group" && slot.dataset.groupId === dragged.groupId)) return null;
-    return dragged.kind === "student" ? event.target.closest("tr[data-student-id]") || slot : slot;
+    return dragged.kind === "student" ? event.target.closest(".editor-student") || slot : slot;
   };
   const start = (event) => {
     const handle = event.target.closest?.("[data-drag-kind]");
-    if (!handle || event.target.closest("input")) return;
-    const slot = handle.closest(".timeslot");
+    if (!handle || event.target.closest("input, select, button")) return;
+    const slot = handle.closest(".editor-group");
     if (!slot) return;
     source = handle.dataset.dragKind === "group" ? slot : handle;
     dragged = { kind: handle.dataset.dragKind, groupId: slot.dataset.groupId, studentId: handle.dataset.studentId };
@@ -43,7 +43,7 @@ export function initialiseDragDrop(pages) {
     if (!target) return;
     event.preventDefault();
     const { kind, groupId, studentId } = dragged;
-    const targetGroupId = target.closest(".timeslot").dataset.groupId;
+    const targetGroupId = target.closest(".editor-group").dataset.groupId;
     const plan = getActivePlan();
     const targetGroup = plan.groups.find((group) => group.id === targetGroupId);
     const index = targetGroup?.students.findIndex((student) => student.id === target.dataset.studentId);
