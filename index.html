@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gitarrenplan wird neu aufgebaut. Bis dahin kannst du hier ein paar Saiten anschlagen.">
+  <meta name="theme-color" content="#f1ecdf">
+  <title>Gitarrenplan · In der Werkstatt</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23282e24'/%3E%3Cpath d='M15 22C15 9 49 9 49 22c0 12-10 29-17 29S15 34 15 22Z' fill='%23e3edac'/%3E%3Ccircle cx='32' cy='25' r='5' fill='%23282e24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="strings.js" defer></script>
+</head>
+<body>
+  <main class="workshop">
+    <div class="content">
+      <header class="wordmark">
+        <span class="pick" aria-hidden="true"></span>
+        Gitarrenplan
+      </header>
+
+      <section class="notice" aria-labelledby="headline">
+        <p class="status">In der Werkstatt</p>
+        <h1 id="headline">Wir ziehen<br><em>neue Saiten auf.</em></h1>
+        <p class="message">Wir bauen Gitarrenplan neu auf. Während des Umbaus ist die Anwendung offline.</p>
+      </section>
+
+      <section class="instrument" aria-labelledby="instrument-heading" hidden>
+        <div class="instrument-header">
+          <div>
+            <h2 id="instrument-heading">Spiel ein paar Töne</h2>
+            <p>Zupfe eine Saite oder spiel E-Dur.</p>
+          </div>
+          <button class="chord" type="button" aria-label="E-Dur-Akkord spielen">E-Dur <span class="play-icon" aria-hidden="true"></span></button>
+        </div>
+
+        <div class="strings">
+          <button class="string" type="button" data-midi="40" aria-label="Tiefe E-Saite spielen"><span class="wire" aria-hidden="true"></span><span>E</span></button>
+          <button class="string" type="button" data-midi="45" aria-label="A-Saite spielen"><span class="wire" aria-hidden="true"></span><span>A</span></button>
+          <button class="string" type="button" data-midi="50" aria-label="D-Saite spielen"><span class="wire" aria-hidden="true"></span><span>D</span></button>
+          <button class="string" type="button" data-midi="55" aria-label="G-Saite spielen"><span class="wire" aria-hidden="true"></span><span>G</span></button>
+          <button class="string" type="button" data-midi="59" aria-label="H-Saite spielen"><span class="wire" aria-hidden="true"></span><span>H</span></button>
+          <button class="string" type="button" data-midi="64" aria-label="Hohe E-Saite spielen"><span class="wire" aria-hidden="true"></span><span>e</span></button>
+        </div>
+        <p class="audio-status" role="status"></p>
+      </section>
+    </div>
+
+    <figure class="photograph">
+      <img src="assets/gitarre-werkstatt.jpg" alt="Akustikgitarre aus honigfarbenem Holz auf einer Werkbank" width="1122" height="1402" fetchpriority="high">
+    </figure>
+  </main>
+</body>
+</html>
